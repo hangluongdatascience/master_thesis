@@ -1,3 +1,8 @@
+import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[2]))
+
 import pandas as pd
 
 from src.models.basic_ga import GeneticAlgorithm
@@ -9,33 +14,31 @@ from src.utils.candidate_utils import (
 )
 
 
-def evaluate_ga(route_df, location_dict, region_lookup):
+def evaluate_ga(route_df, location_dict, region_lookup, ga_config):
     """
-    Chạy GA cho toàn bộ dataset
+    Run Genetic Algorithm for all routes
     """
 
     all_node_ids = list(location_dict.keys())
 
-    # khởi tạo model
-    ga = GeneticAlgorithm(location_dict)
+    ga = GeneticAlgorithm(
+        location_dict=location_dict,
+        **ga_config,
+    )
 
     results = []
 
     for idx, row in route_df.iterrows():
         try:
-            # route đã là list (do load_data parse)
             original_route = row["route"]
 
-            # tách thành start / intermediate / end
             hub_start, intermediate_nodes, hub_end = split_route(original_route)
 
-            # lấy pattern region theo vị trí
             position_regions = get_position_region_sequence(
                 original_route,
                 region_lookup,
             )
 
-            # build candidate cho từng vị trí
             position_candidate_map = build_position_candidate_map(
                 route_nodes=original_route,
                 all_node_ids=all_node_ids,
@@ -43,54 +46,57 @@ def evaluate_ga(route_df, location_dict, region_lookup):
                 exclude_nodes={hub_start, hub_end},
             )
 
-            # chạy GA
             result = ga.run(
                 hub_start=hub_start,
                 hub_end=hub_end,
                 position_candidate_map=position_candidate_map,
             )
 
-            # tính distance
-            original_distance = route_distance(original_route, location_dict)
-            ga_distance = result.best_distance
+            predicted_route = result.best_route
 
-            # tính improvement
-            improvement_percent = 0.0
-            if original_distance > 0:
-                improvement_percent = (
-                    (original_distance - ga_distance) / original_distance
-                ) * 100.0
+            # distance
+            original_distance_km = route_distance(original_route, location_dict)
+            predicted_distance_km = result.best_distance
 
-            # lưu kết quả
+            # improvement
+            improvement_km = None
+            improvement_pct = None
+
+            if original_distance_km is not None and predicted_distance_km is not None:
+                improvement_km = original_distance_km - predicted_distance_km
+
+                if original_distance_km > 0:
+                    improvement_pct = (
+                        improvement_km / original_distance_km
+                    ) * 100.0
+
             results.append(
                 {
                     "row_id": idx,
+                    "method": "ga",
                     "original_route": original_route,
-                    "ga_route": result.best_route,
-                    "num_intermediate_nodes": len(intermediate_nodes),
-                    "position_regions": position_regions,
-                    "original_distance": original_distance,
-                    "ga_distance": ga_distance,
-                    "improvement_percent": improvement_percent,
-                    "status": "success",
-                    "error": None,
+                    "predicted_route": predicted_route,
+                    "original_distance_km": original_distance_km,
+                    "predicted_distance_km": predicted_distance_km,
+                    "improvement_km": improvement_km,
+                    "improvement_pct": improvement_pct,
+                    "num_nodes": len(predicted_route) if predicted_route else None,
                 }
             )
 
         except Exception as e:
-            # nếu lỗi thì vẫn lưu để debug
+            print(f"ERROR at row {idx}: {e}")
             results.append(
                 {
                     "row_id": idx,
+                    "method": "ga",
                     "original_route": row["route"],
-                    "ga_route": None,
-                    "num_intermediate_nodes": None,
-                    "position_regions": None,
-                    "original_distance": None,
-                    "ga_distance": None,
-                    "improvement_percent": None,
-                    "status": "failed",
-                    "error": str(e),
+                    "predicted_route": None,
+                    "original_distance_km": None,
+                    "predicted_distance_km": None,
+                    "improvement_km": None,
+                    "improvement_pct": None,
+                    "num_nodes": None,
                 }
             )
 
