@@ -247,6 +247,81 @@ def main():
         .reset_index()
     )
 
+    nn_results_path = Path("data/processed/nearest_neighbor_results.csv")
+    nn_gap_summary = pd.DataFrame()
+    nn_by_route_len = pd.DataFrame()
+    nn_by_route_scope = pd.DataFrame()
+    nn_by_soc_count = pd.DataFrame()
+    nn_analysis = pd.DataFrame()
+
+    if nn_results_path.exists():
+        nn_results = pd.read_csv(nn_results_path)
+        route_metadata = (
+            df[
+                [
+                    "route_len",
+                    "intermediate_count",
+                    "route_scope",
+                    "soc_count",
+                    "valid_for_routing",
+                ]
+            ]
+            .reset_index()
+            .rename(columns={"index": "row_id"})
+        )
+        nn_analysis = nn_results.merge(route_metadata, on="row_id", how="left")
+        nn_analysis = nn_analysis[
+            (nn_analysis["success"] == True) & (nn_analysis["valid_for_routing"] == True)
+        ].copy()
+
+        nn_gap_summary = pd.DataFrame(
+            [
+                {
+                    "method": "nearest_neighbor_fixed_hub",
+                    "num_routes": len(nn_analysis),
+                    "num_improved_routes": int((nn_analysis["improvement_km"] > 0).sum()),
+                    "improved_route_pct": (nn_analysis["improvement_km"] > 0).mean() * 100,
+                    "avg_original_distance_km": nn_analysis["original_distance_km"].mean(),
+                    "avg_predicted_distance_km": nn_analysis["predicted_distance_km"].mean(),
+                    "avg_improvement_km": nn_analysis["improvement_km"].mean(),
+                    "avg_improvement_pct": nn_analysis["improvement_pct"].mean(),
+                    "max_improvement_km": nn_analysis["improvement_km"].max(),
+                    "min_improvement_km": nn_analysis["improvement_km"].min(),
+                }
+            ]
+        )
+
+        nn_by_route_len = (
+            nn_analysis.groupby("route_len")
+            .agg(
+                num_routes=("route_len", "size"),
+                improved_route_pct=("improvement_km", lambda s: (s > 0).mean() * 100),
+                avg_improvement_km=("improvement_km", "mean"),
+                avg_improvement_pct=("improvement_pct", "mean"),
+            )
+            .reset_index()
+        )
+        nn_by_route_scope = (
+            nn_analysis.groupby("route_scope")
+            .agg(
+                num_routes=("route_scope", "size"),
+                improved_route_pct=("improvement_km", lambda s: (s > 0).mean() * 100),
+                avg_improvement_km=("improvement_km", "mean"),
+                avg_improvement_pct=("improvement_pct", "mean"),
+            )
+            .reset_index()
+        )
+        nn_by_soc_count = (
+            nn_analysis.groupby("soc_count")
+            .agg(
+                num_routes=("soc_count", "size"),
+                improved_route_pct=("improvement_km", lambda s: (s > 0).mean() * 100),
+                avg_improvement_km=("improvement_km", "mean"),
+                avg_improvement_pct=("improvement_pct", "mean"),
+            )
+            .reset_index()
+        )
+
     outputs = {
         "route_length_distribution.csv": route_len_summary,
         "intermediate_count_distribution.csv": intermediate_summary,
@@ -260,6 +335,10 @@ def main():
         "processing_vs_travel.csv": processing_vs_travel,
         "node_type_counts.csv": node_type_counts,
         "node_type_processing_summary.csv": node_type_processing_summary,
+        "nn_optimization_gap_summary.csv": nn_gap_summary,
+        "nn_optimization_gap_by_route_len.csv": nn_by_route_len,
+        "nn_optimization_gap_by_route_scope.csv": nn_by_route_scope,
+        "nn_optimization_gap_by_soc_count.csv": nn_by_soc_count,
         "valid_route_distance_describe.csv": valid_df["geo_distance_km"].describe().to_frame("geo_distance_km"),
         "order_amount_describe.csv": df["order_amount"].describe().to_frame("order_amount"),
         "total_time_day_describe.csv": valid_df["total_time_day"].describe().to_frame("total_time_day"),
@@ -351,6 +430,33 @@ def main():
         "Travel time (seconds)",
         OUTPUT_DIR / "distance_vs_travel_time.png",
     )
+    if not nn_analysis.empty:
+        save_hist(
+            nn_analysis["improvement_pct"],
+            "Nearest Neighbor fixed-hub improvement distribution",
+            "Improvement (%)",
+            "Number of routes",
+            OUTPUT_DIR / "nn_improvement_distribution.png",
+            bins=50,
+        )
+        save_line(
+            nn_by_route_len,
+            "route_len",
+            "avg_improvement_pct",
+            "Nearest Neighbor gap by route length",
+            "Route length (# nodes)",
+            "Average improvement (%)",
+            OUTPUT_DIR / "nn_gap_by_route_len.png",
+        )
+        save_line(
+            nn_by_soc_count,
+            "soc_count",
+            "avg_improvement_pct",
+            "Nearest Neighbor gap by SOC count",
+            "Number of SOCs",
+            "Average improvement (%)",
+            OUTPUT_DIR / "nn_gap_by_soc_count.png",
+        )
 
     report_lines = [
         "# Full Dataset EDA Report",
@@ -381,6 +487,10 @@ def main():
         "## Top Logistics Nodes",
         "",
         to_markdown_table(top_nodes.head(10)),
+        "",
+        "## Initial Optimization Gap - Nearest Neighbor",
+        "",
+        to_markdown_table(nn_gap_summary.round(4)) if not nn_gap_summary.empty else "Nearest Neighbor results not found.",
         "",
         "## Notes",
         "",
