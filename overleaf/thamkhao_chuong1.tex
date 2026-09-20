@@ -1,0 +1,181 @@
+% [ ] Kiểm tra lại chính tả
+% [ ] Đánh số hết tất cả phương trình
+% [x] Các khóa trích dẫn đã được đối soát với overleaf/references.bib.
+%     Khi bổ sung hoặc loại bỏ nguồn, cập nhật registry ở đầu tệp .bib.
+
+\chapter{TỔNG QUAN}
+\label{chapter:Introduction}
+
+\newcommand{\keyword}[1]{\textbf{#1}}
+\newcommand{\tabhead}[1]{\textbf{#1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{\bfseries#1}}
+\newcommand{\option}[1]{\texttt{\itshape#1}}
+
+\section{Mở đầu}
+
+Sự phát triển nhanh của thương mại điện tử đang làm thay đổi đồng thời quy mô, tần suất và yêu cầu thời gian của hoạt động vận chuyển hàng hóa. Khác với mô hình bán lẻ truyền thống, đơn hàng thương mại điện tử thường có kích thước nhỏ, phát sinh phân tán theo không gian và biến động mạnh theo thời gian. Nhà cung cấp dịch vụ logistics vì vậy phải xử lý một lượng lớn đơn hàng trong thời gian ngắn, đồng thời duy trì khả năng theo dõi hành trình, tỷ lệ giao thành công và chất lượng dịch vụ trên phạm vi địa lý rộng \cite{lim2018}.
+
+Xét theo dòng di chuyển của một đơn hàng, quy trình logistics thương mại điện tử có thể được khái quát thành ba giai đoạn. Ở giai đoạn \textit{first-mile}, hàng hóa được tiếp nhận từ nhà bán và đưa đến điểm thu gom hoặc cơ sở phân loại đầu tiên. Ở giai đoạn \textit{middle-mile}, hàng được vận chuyển giữa các kho phân loại, trung tâm khai thác và kho phát trong mạng lưới của doanh nghiệp. Ở giai đoạn \textit{last-mile}, đơn hàng rời kho phát cuối để được giao đến người nhận. Ba giai đoạn có quan hệ phụ thuộc; chậm trễ hoặc mất cân bằng ở một mắt xích có thể lan truyền đến các công đoạn phía sau \cite{almashalah2022}.
+
+Trong phạm vi luận văn, giai đoạn middle-mile được lựa chọn làm đối tượng nghiên cứu vì đây là lớp kết nối các vùng khai thác của mạng lưới. Việc lựa chọn node trung gian quyết định hàng hóa phải đi qua đâu, tổng quãng đường giữa các cơ sở là bao nhiêu và khối lượng xử lý được phân bố như thế nào. Một tuyến ngắn nhất về mặt địa lý chưa chắc là tuyến phù hợp nhất về mặt vận hành nếu tuyến đó đi qua node có mức tải cao hoặc làm tăng thời gian chờ và xử lý \cite{greening2023}.
+
+Luận văn nghiên cứu \textbf{bài toán tái cấu trúc tuyến middle-mile thông qua lựa chọn các node logistics trung gian}. Đối với mỗi tuyến lịch sử, hub đầu và hub cuối được giữ cố định nhằm bảo toàn nguồn gửi và đích nhận; các vị trí trung gian được phép lựa chọn node thay thế trong cùng vùng vận hành. Phương án mới được đánh giá theo khoảng cách cùng các chỉ báo đại diện cho năng lực xử lý và thời gian, được ước lượng từ dữ liệu lịch sử.
+
+Trong hệ phân loại metaheuristic, \textbf{tính toán tiến hóa} (\textit{Evolutionary Computation -- EC}) thuộc nhóm phương pháp tìm kiếm dựa trên quần thể (\textit{population-based metaheuristics}). Thay vì cải thiện duy nhất một nghiệm tại mỗi thời điểm, EC duy trì nhiều nghiệm ứng viên và lặp lại các cơ chế chọn lọc, tái tổ hợp và biến đổi để khám phá không gian tìm kiếm \cite{eiben2015}. Luận văn tiếp cận bài toán dưới góc nhìn tính toán tiến hóa và sử dụng \textbf{thuật toán di truyền} (\textit{Genetic Algorithm -- GA}) làm phương pháp hiện thực hóa cụ thể. Sự phân biệt này bảo đảm thuật ngữ ``tính toán tiến hóa'' mô tả hướng tiếp cận tổng quát của đề tài, trong khi ``GA'' mô tả thuật toán được xây dựng và thực nghiệm.
+
+
+\section{Lý do thực hiện đề tài}
+
+Theo Cục Thương mại điện tử và Kinh tế số, quy mô thị trường thương mại điện tử Việt Nam năm 2024 đã vượt 25 tỷ USD, tăng khoảng 20\% so với năm 2023 \cite{idea2025}. Ở phạm vi bốn sàn bán lẻ trực tuyến lớn gồm Shopee, TikTok Shop, Lazada và Tiki, Metric ghi nhận tổng giá trị giao dịch năm 2025 đạt 429,7 nghìn tỷ đồng và sản lượng khoảng 3.941,6 triệu sản phẩm, lần lượt tăng 34,75\% và 15,23\% so với năm 2024 \cite{metric2026}. Mặc dù hai nhóm số liệu có phạm vi đo lường khác nhau, từ đó có thể nhận thấy áp lực tăng trưởng đối với hạ tầng xử lý và vận chuyển đơn hàng.
+
+Khi lưu lượng đơn hàng tăng, hiệu quả của mạng lưới giao nhận không chỉ phụ thuộc vào số lượng cơ sở logistics mà còn phụ thuộc vào cách kết nối các cơ sở trong từng tuyến. Ở middle-mile, hàng hóa được hợp nhất thành các lô vận chuyển, di chuyển qua các trung tâm phân loại và tiếp tục được phân tách theo khu vực đích. Việc hợp nhất có thể làm giảm chi phí vận chuyển trên mỗi đơn vị hàng, nhưng chờ đủ tải hoặc đi qua thêm node có thể kéo dài lead time. Các nghiên cứu về thiết kế mạng lưới middle-mile cũng cho thấy yêu cầu thời gian có thể làm thay đổi cấu trúc hợp nhất, tần suất điều phối và chi phí vận hành \cite{greening2023}.
+
+Trong thực tế, tuyến lịch sử được hình thành từ nhiều quyết định vận hành tại từng thời điểm. Việc tiếp tục sử dụng tuyến đã có mang lại tính ổn định và thuận tiện cho điều phối, nhưng không đồng nghĩa với việc tuyến đó luôn phù hợp khi lưu lượng đơn, vị trí node hoặc điều kiện khai thác thay đổi. Duy trì tuyến lịch sử mà không đánh giá các phương án thay thế có thể dẫn đến các chặng vòng về địa lý, tiếp tục dồn hàng qua một node có mức tải lịch sử cao, hoặc bỏ qua một node khác trong cùng vùng có đặc điểm phù hợp hơn.
+
+Thiết kế tuyến chịu ảnh hưởng đồng thời của nhiều yếu tố. Khoảng cách liên quan đến thời gian di chuyển, nhiên liệu và mức sử dụng phương tiện. Thời gian của tuyến bao gồm cả thời gian di chuyển giữa các node và thời gian chờ hoặc xử lý tại node. Năng lực xử lý ảnh hưởng đến khả năng tiếp nhận, phân loại và chuyển tiếp hàng hóa. Bên cạnh đó, cấu trúc mạng lưới và chi phí vận hành làm cho một node gần về mặt địa lý chưa chắc là lựa chọn tốt nhất. Vì dữ liệu hiện tại không chứa đầy đủ chi phí tiền tệ và công suất thiết kế, luận văn sử dụng khoảng cách cùng các đại lượng đại diện được suy ra từ lịch sử để thực hiện đánh giá tương đối.
+
+Với một tuyến gồm nhiều vị trí trung gian và mỗi vị trí có nhiều node ứng viên, số phương án tăng nhanh theo kích thước bài toán. Phương pháp vét cạn vì vậy khó áp dụng trên số lượng lớn tuyến. EC phù hợp với bối cảnh này do có khả năng tìm kiếm trên không gian nghiệm rời rạc, không yêu cầu đạo hàm và cho phép kết hợp nhiều thành phần trong hàm đánh giá. Cơ chế quần thể đồng thời tạo điều kiện duy trì nhiều phương án và giảm sự phụ thuộc vào một quyết định tham lam duy nhất \cite{eiben2015}.
+
+Từ các vấn đề trên, việc xây dựng một quy trình tái cấu trúc tuyến dựa trên dữ liệu và tính toán tiến hóa là cần thiết. Kết quả nghiên cứu hướng đến việc cung cấp thêm cơ sở định lượng cho quyết định lựa chọn node trung gian, thay vì thay thế hoàn toàn các quy tắc nghiệp vụ hoặc quyết định điều phối của doanh nghiệp.
+
+
+\section{Mục tiêu và phạm vi nghiên cứu}
+
+\subsection{Mục tiêu nghiên cứu}
+
+Mục tiêu tổng quát của luận văn là xây dựng và đánh giá một phương pháp thuộc hướng tính toán tiến hóa, được hiện thực hóa bằng thuật toán di truyền, nhằm hỗ trợ tái cấu trúc tuyến middle-mile cho nhà cung cấp dịch vụ logistics thương mại điện tử trong điều kiện giữ cố định hub đầu--cuối và cho phép lựa chọn node trung gian thay thế theo vùng.
+
+Để đạt được mục tiêu tổng quát, luận văn thực hiện các mục tiêu cụ thể sau:
+
+\begin{itemize}
+    \item Phân tích cấu trúc, chất lượng và đặc điểm phân bố của dữ liệu tuyến middle-mile lịch sử.
+
+    \item Xây dựng hai phương pháp đường cơ sở gồm tuyến lịch sử và Nearest Neighbor giữ cố định hub đầu--cuối.
+
+    \item Xây dựng biểu diễn nghiệm và các toán tử tiến hóa phù hợp với tập ứng viên node theo từng vị trí trên tuyến.
+
+    \item Xây dựng phiên bản tối ưu khoảng cách và mở rộng hàm đánh giá bằng thành phần phạt năng lực xử lý và thời gian.
+
+    \item Hiệu chỉnh cấu hình thuật toán và các hệ số phạt trên tập dữ liệu mẫu 10\% được lấy ngẫu nhiên với hạt giống cố định.
+
+    \item Thực nghiệm cấu hình được lựa chọn trên toàn bộ tập tuyến hợp lệ và so sánh với các phương pháp đường cơ sở.
+
+    \item Phân tích sự đánh đổi giữa khoảng cách và các chỉ báo vận hành, đồng thời nhận diện các trường hợp phương pháp đề xuất không cải thiện hoặc làm tuyến xấu đi.
+\end{itemize}
+
+Từ các mục tiêu trên, luận văn tập trung trả lời các câu hỏi nghiên cứu sau:
+
+\begin{itemize}
+    \item Phương pháp dựa trên tính toán tiến hóa có thể giảm khoảng cách của tuyến middle-mile so với việc giữ nguyên tuyến lịch sử hay không?
+
+    \item Khi so sánh với Nearest Neighbor trong điều kiện giữ cố định hub đầu--cuối, phương pháp đề xuất tạo ra khác biệt như thế nào về chất lượng tuyến và chi phí tính toán?
+
+    \item Việc bổ sung thành phần phạt năng lực xử lý và thời gian ảnh hưởng như thế nào đến khoảng cách và các chỉ báo vận hành đại diện của tuyến được đề xuất?
+
+    \item Những đặc điểm nào của dữ liệu hoặc cấu trúc tuyến thường xuất hiện trong các trường hợp thuật toán không cải thiện hoặc làm tăng khoảng cách so với tuyến lịch sử?
+\end{itemize}
+
+
+\subsection{Đối tượng nghiên cứu}
+
+Đối tượng nghiên cứu chính của luận văn là bài toán tái cấu trúc tuyến middle-mile với hai đầu mút cố định và các node trung gian có thể được thay thế bằng node ứng viên trong cùng vùng. Một tuyến lịch sử được biểu diễn dưới dạng:
+
+\begin{equation}
+    r^{H} = \left(v_s, v_1, v_2, \ldots, v_m, v_t\right),
+    \label{eq:historical-route-chapter1}
+\end{equation}
+
+trong đó $v_s$ là hub đầu, $v_t$ là hub cuối và $v_1,\ldots,v_m$ là các node logistics trung gian. Tại vị trí trung gian thứ $i$, thuật toán được phép lựa chọn một node thuộc tập ứng viên $C_i$. Tuyến đề xuất có dạng:
+
+\begin{equation}
+    r = \left(v_s, x_1, x_2, \ldots, x_m, v_t\right),
+    \qquad x_i \in C_i.
+    \label{eq:candidate-route-chapter1}
+\end{equation}
+
+Như vậy, bài toán không chỉ sắp xếp lại một tập node cố định mà còn bao gồm quyết định lựa chọn node trung gian. Bài toán có liên hệ với TSP, VRP và bài toán định vị--định tuyến, nhưng không hoàn toàn đồng nhất với các mô hình cổ điển này. TSP truyền thống tìm một chu trình đi qua một tập điểm cố định; VRP truyền thống phân khách hàng cho nhiều phương tiện và xây dựng một tập tuyến xuất phát từ depot \cite{dantzig1959,laporte2009}; bài toán định vị--định tuyến kết hợp quyết định lựa chọn cơ sở với quyết định xây dựng tuyến \cite{nagy2007}. Trong luận văn, đơn vị tối ưu là từng tuyến lịch sử, hai đầu mút được cố định và mỗi vị trí trung gian có tập node ứng viên theo vùng.
+
+Các đối tượng được khảo sát bao gồm dữ liệu lịch sử về tuyến, tọa độ địa lý, vùng, khối lượng đơn và thời gian tại node hoặc trên chặng; phương pháp Historical, Nearest Neighbor và GA; cùng cơ chế xử lý các chỉ báo vận hành mềm bằng hàm phạt. Đơn vị phân tích và tối ưu là một bản ghi tuyến lịch sử, không phải toàn bộ mạng lưới hoặc lịch điều phối đồng thời của tất cả phương tiện.
+
+
+\subsection{Phạm vi nghiên cứu}
+
+Phạm vi của luận văn được giới hạn trong các nội dung sau:
+
+\begin{itemize}
+    \item Luận văn sử dụng dữ liệu lịch sử do bài toán cung cấp, gồm khoảng 920 nghìn bản ghi tuyến trước bước lọc. Các tuyến không đủ hai node hoặc không thể xác định đầy đủ thông tin cần thiết được loại khỏi tập thực nghiệm. Thống kê chi tiết được trình bày tại chương phân tích dữ liệu.
+
+    \item Hub đầu và hub cuối của mỗi tuyến được giữ cố định. Node trung gian chỉ được lựa chọn từ tập ứng viên cùng vùng được xây dựng từ dữ liệu. Luận văn chưa xét đồng thời các quyết định về đội xe, lịch khởi hành, phân bổ tài xế, tồn kho, chi phí mở hoặc đóng cơ sở và tương tác tải giữa nhiều tuyến chạy cùng thời điểm.
+
+    \item Khoảng cách giữa hai node được tính bằng công thức Haversine từ kinh độ và vĩ độ. Khoảng cách này không phản ánh đầy đủ mạng đường bộ, tình trạng giao thông, phí cầu đường, loại phương tiện hoặc giới hạn tải trọng; do đó được sử dụng như thước đo địa lý nhất quán để so sánh phương pháp.
+
+    \item Năng lực xử lý đại diện được ước lượng từ phân bố khối lượng đơn lịch sử đi qua node. Thời gian đại diện được xây dựng từ thời gian chờ và thời gian di chuyển quan sát, kèm cơ chế thay thế khi thiếu dữ liệu. Các đại lượng này là \textit{proxy}, không phải công suất thiết kế hoặc cam kết SLA chính thức của doanh nghiệp.
+
+    \item Luận văn tập trung vào một quy trình tính toán tiến hóa được hiện thực hóa bằng GA với quần thể nghiệm, tournament selection, lai ghép theo vị trí, đột biến thay thế hoặc hoán đổi, elitism và repair. Nghiên cứu không nhằm chứng minh tối ưu toàn cục hoặc đề xuất một họ thuật toán tiến hóa mới.
+
+    \item Hai phương pháp đường cơ sở được sử dụng gồm Historical và Nearest Neighbor. Historical giữ nguyên tuyến đầu vào. Nearest Neighbor giữ hai hub đầu--cuối và chỉ sắp xếp lại các node trung gian đã có. GA có thêm khả năng lựa chọn node thay thế, vì vậy kết quả so sánh được diễn giải trong bối cảnh hai phương pháp có không gian tìm kiếm khác nhau.
+
+    \item Quy trình hiệu chỉnh được thực hiện trên mẫu ngẫu nhiên 10\% của tập tuyến hợp lệ với \code{random\_state} cố định. Sau khi lựa chọn cấu hình dựa trên sự đánh đổi giữa chất lượng nghiệm, mức phạt và thời gian chạy, mô hình được đánh giá trên toàn bộ dữ liệu.
+\end{itemize}
+
+
+\section{Nội dung và đóng góp luận văn}
+
+Luận văn tập trung xây dựng một quy trình tối ưu có thể tái lập cho bài toán lựa chọn node logistics trung gian. Đầu vào gồm tuyến lịch sử, tọa độ node, vùng của node, khối lượng đơn hàng và các trường thời gian quan sát. Đầu ra là một tuyến đề xuất cho từng bản ghi cùng các chỉ số đánh giá như khoảng cách, giá trị hàm mục tiêu, mức phạt và thời gian chạy.
+
+Hàm đánh giá tổng quát của phương pháp được xác định như sau:
+
+\begin{equation}
+    F(r) = D(r) + \lambda_C P_C(r) + \lambda_T P_T(r),
+    \label{eq:fitness-overview-chapter1}
+\end{equation}
+
+trong đó $D(r)$ là tổng khoảng cách địa lý của tuyến; $P_C(r)$ là mức phạt liên quan đến tải đơn hàng so với năng lực xử lý đại diện của node; $P_T(r)$ là mức phạt liên quan đến thời gian ước lượng của tuyến; $\lambda_C$ và $\lambda_T$ là các hệ số điều chỉnh mức đánh đổi. Khi $\lambda_C=\lambda_T=0$, thuật toán chỉ tối ưu khoảng cách. Khi các hệ số nhận giá trị dương, thuật toán phải cân bằng giữa tuyến ngắn và các dấu hiệu vận hành bất lợi.
+
+Quy trình nghiên cứu gồm bốn nhóm nội dung chính. Trước hết, luận văn tổng hợp các công trình về VRP, heuristic, metaheuristic dựa trên quỹ đạo, phương pháp dựa trên quần thể, tính toán tiến hóa và cơ chế penalty để xác định nền tảng lý thuyết. Tiếp theo, dữ liệu lịch sử được khám phá và tiền xử lý nhằm xây dựng tuyến, từ điển tọa độ, ánh xạ vùng và các thống kê vận hành đại diện. Sau đó, các phương pháp đường cơ sở và GA được cài đặt, hiệu chỉnh trên tập mẫu và chạy trên tập dữ liệu đầy đủ. Cuối cùng, kết quả được đánh giá bằng thống kê mô tả, phân bố mức cải thiện, tỷ lệ tuyến được cải thiện, thời gian xử lý và phân tích các trường hợp bất lợi.
+
+Các đóng góp chính của luận văn gồm có:
+
+\begin{itemize}
+    \item Phát biểu bài toán tái cấu trúc tuyến middle-mile ở mức tuyến, với hub đầu--cuối cố định và node trung gian có tập ứng viên theo vùng; qua đó phân biệt bài toán với TSP và VRP cổ điển.
+
+    \item Xây dựng quy trình thực nghiệm có thể tái lập gồm tiền xử lý dữ liệu, hai phương pháp đường cơ sở, phương pháp tiến hóa, hiệu chỉnh trên tập mẫu và đánh giá trên toàn bộ dữ liệu.
+
+    \item Xây dựng biểu diễn nhiễm sắc thể theo vị trí và tập ứng viên, cùng các toán tử chọn lọc, lai ghép, đột biến, elitism và repair phù hợp với cấu trúc tuyến của bài toán.
+
+    \item Xây dựng hàm đánh giá kết hợp khoảng cách với thành phần phạt năng lực xử lý và thời gian dựa trên các proxy lịch sử; đồng thời làm rõ giới hạn diễn giải của các proxy này.
+
+    \item Đánh giá phương pháp trên tập dữ liệu lịch sử quy mô lớn và phân tích không chỉ giá trị cải thiện trung bình mà cả các trường hợp tuyến không được cải thiện.
+
+    \item Cung cấp cơ sở thực nghiệm cho các hướng mở rộng như khoảng cách đường bộ, penalty thích nghi, tìm kiếm lân cận lai ghép và tối ưu nhiều mục tiêu.
+\end{itemize}
+
+Các đóng góp trên mang tính ứng dụng và thực nghiệm. Luận văn không khẳng định GA được sử dụng vượt trội các bộ giải VRP hiện đại trên benchmark chuẩn, bởi mô hình bài toán, không gian nghiệm và điều kiện đánh giá không đồng nhất.
+
+
+\section{Bố cục của luận văn}
+
+Luận văn có bố cục với các nội dung như sau:
+
+\begin{itemize}
+
+\item \textbf{Chương~\ref{chapter:Introduction}. Tổng quan:}
+Trình bày bối cảnh, lý do thực hiện đề tài, mục tiêu, đối tượng và phạm vi nghiên cứu, nội dung cùng các đóng góp chính của luận văn.
+
+\item \textbf{Chương~\ref{chapter:BasedKnowledge}. Tổng quan nghiên cứu và cơ sở lý thuyết:}
+Tổng hợp các hướng nghiên cứu về tối ưu tuyến và trình bày kiến thức nền tảng về đồ thị, TSP, VRP, khoảng cách Haversine, Nearest Neighbor, tính toán tiến hóa, thuật toán di truyền và tối ưu có ràng buộc bằng penalty.
+
+\item \textbf{Chương~\ref{chapter:RelatedWork}. Phân tích yêu cầu và dữ liệu:}
+Phát biểu mô hình bài toán chi tiết, mô tả nguồn dữ liệu, thực hiện phân tích khám phá, đánh giá chất lượng dữ liệu và trình bày quy trình tiền xử lý.
+
+\item \textbf{Chương~\ref{chapter:Proposed}. Phương pháp và cài đặt thực nghiệm:}
+Trình bày cách xây dựng các phương pháp đường cơ sở, biểu diễn nhiễm sắc thể, các toán tử của GA, hàm đánh giá, quy trình hiệu chỉnh tham số trên tập mẫu và cấu hình chạy trên dữ liệu đầy đủ.
+
+\item \textbf{Chương~\ref{chapter:Experiment}. Kết quả và đánh giá:}
+Trình bày kết quả thực nghiệm, so sánh các phương pháp, phân tích sự đánh đổi giữa khoảng cách và các chỉ báo vận hành, đồng thời khảo sát các trường hợp thuật toán làm tuyến xấu đi.
+
+\item \textbf{Chương~\ref{chapter:Conclusion}. Kết luận và hướng phát triển:}
+Tổng kết các kết quả đạt được, nêu các đóng góp và giới hạn của luận văn, đồng thời đề xuất các hướng nghiên cứu tiếp theo.
+
+\end{itemize}

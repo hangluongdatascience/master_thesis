@@ -1,0 +1,173 @@
+% [x] Nội dung được đối chiếu với mục tiêu/đóng góp tại Chương 1 và kết quả
+%     chính thức trên common valid subset tại Chương 5.
+% [x] Không đưa thêm tuyên bố định lượng ngoài phạm vi đã được thực nghiệm.
+% [x] Chương này không bổ sung nguồn mới; registry được cập nhật trong references.bib.
+
+\chapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+\label{chapter:Conclusion}
+
+Chương này tổng kết bài toán, phương pháp, kết quả và các đóng góp chính của luận văn. Trên cơ sở những giới hạn đã được nhận diện, chương đồng thời đề xuất các hướng phát triển về dữ liệu, mô hình hóa, thuật toán và kiểm chứng trong môi trường vận hành thực tế.
+
+
+\section{Kết luận}
+
+Luận văn nghiên cứu bài toán tái cấu trúc tuyến middle-mile thông qua lựa chọn các node logistics trung gian. Với mỗi tuyến lịch sử, hub đầu và hub cuối được giữ cố định; số vị trí trung gian không thay đổi; node tại mỗi vị trí được lựa chọn từ tập candidate cùng region với node lịch sử. Cách phát biểu này phản ánh quyết định thay node theo vị trí, thay vì đồng nhất bài toán với TSP, VRP hoặc bài toán chỉ sắp xếp lại một tập node cố định.
+
+Dữ liệu nghiên cứu gồm 920.523 bản ghi tuyến và 979 node logistics đã được biến đổi nhằm hạn chế khả năng nhận diện. Sau bước parse và kiểm tra tính hợp lệ, 919.366 tuyến có ít nhất hai node được giữ lại cho thực nghiệm GA; 1.157 tuyến bị loại, gồm 2 tuyến rỗng và 1.155 tuyến chỉ có một node. Dữ liệu cung cấp chuỗi node, tọa độ đã biến đổi, region, order amount, waiting time và travel time. Do không có capacity thiết kế, road distance và SLA đầy đủ, luận văn xây dựng các proxy lịch sử và giới hạn cách diễn giải kết quả trong phạm vi bộ dữ liệu đã xử lý.
+
+Về phương pháp, luận văn xây dựng hai baseline gồm Historical và Nearest Neighbor fixed hub. Phương pháp chính thuộc hướng tính toán tiến hóa và được hiện thực hóa bằng Genetic Algorithm. Chromosome chứa các node trung gian; candidate set được xây dựng theo region; các operator gồm tournament selection, uniform crossover, replace/swap mutation, elitism và repair. Hàm fitness kết hợp distance proxy, capacity penalty và time penalty:
+
+\begin{equation}
+    F(r)=D(r)+\lambda_C P_C(r)+\lambda_T P_T(r).
+    \label{eq:final-fitness-ch6}
+\end{equation}
+
+Quy trình thực nghiệm được tổ chức từ quick ablation, lambda tuning và deep run trên mẫu 10\% đến full run trên toàn bộ tuyến hợp lệ. Distance-only được giữ làm ablation; cấu hình $(\lambda_C,\lambda_T)=(50,50)$ được chọn làm mô hình đề xuất chính; cấu hình $(50,100)$ được dùng để phân tích độ nhạy khi tăng ưu tiên cho time penalty.
+
+Trên common valid subset, Historical có improvement bằng 0 và Nearest Neighbor đạt improvement trung bình 0,124\%. GA distance-only đạt 17,09\%, trong khi mô hình chính đạt 16,56\%, với tỷ lệ tuyến cải thiện 96,59\%. Như vậy, mô hình chính hy sinh khoảng 0,54 điểm phần trăm improvement so với distance-only để đưa thêm capacity và thời gian vào fitness. Khi tăng $\lambda_T$ từ 50 lên 100, time penalty giảm từ 0,211 xuống 0,195 nhưng improvement giảm còn 16,31\% và tỷ lệ tuyến xấu đi tăng.
+
+Kết quả cho phép trả lời mục tiêu nghiên cứu ở mức proof-of-concept ứng dụng. Phương pháp dựa trên tính toán tiến hóa có thể tạo đề xuất giảm distance proxy trên phần lớn tuyến hợp lệ; việc bổ sung penalty tạo trade-off có thể quan sát; và phân tích theo nhóm giúp nhận diện các trường hợp cần kiểm soát. Tuy nhiên, kết quả không chứng minh tối ưu toàn cục, không chứng minh tiết kiệm chi phí thực tế và không cho phép kết luận GA luôn vượt trội Nearest Neighbor trên cùng không gian tìm kiếm, vì GA được phép lựa chọn node thay thế trong khi Nearest Neighbor chỉ reorder node hiện hữu.
+
+Bảng~\ref{tab:objective-summary-ch6} tổng hợp mức độ hoàn thành các mục tiêu đã đặt ra.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Tổng hợp kết quả thực hiện mục tiêu nghiên cứu}
+    \label{tab:objective-summary-ch6}
+    \begin{tabular}{|p{0.34\textwidth}|p{0.52\textwidth}|}
+        \hline
+        \textbf{Mục tiêu} & \textbf{Kết quả đạt được} \\
+        \hline
+        Phân tích dữ liệu lịch sử & Hoàn thành EDA, đánh giá chất lượng, phân tích tuyến, node, region, khoảng cách, thời gian và order amount. \\
+        \hline
+        Xây dựng baseline & Hoàn thành Historical và Nearest Neighbor giữ cố định hai đầu mút. \\
+        \hline
+        Xây dựng phương pháp tiến hóa & Hoàn thành representation, candidate set, các operator GA, error tracking và xử lý song song. \\
+        \hline
+        Mở rộng fitness & Hoàn thành distance-only, capacity-only, time-only và capacity-time bằng proxy lịch sử. \\
+        \hline
+        Hiệu chỉnh và đánh giá full data & Hoàn thành quick, lambda tuning, deep 10\% và ba full runs trên 919.366 tuyến. \\
+        \hline
+        Phân tích trade-off và rủi ro & Hoàn thành phân tích penalty, runtime, nhóm tuyến, tỷ lệ worse và worst cases. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+
+\section{Đóng góp của đề tài}
+
+\subsection{Đóng góp về phương pháp}
+
+Đóng góp phương pháp đầu tiên là phát biểu bài toán tái cấu trúc tuyến middle-mile ở cấp từng tuyến, với hai đầu mút cố định và candidate set theo vị trí. Phát biểu này làm rõ sự khác biệt giữa quyết định lựa chọn node trung gian với bài toán hoán vị thuần túy, đồng thời tạo một cấu trúc có thể hiện thực bằng thuật toán quần thể.
+
+Đóng góp thứ hai là xây dựng representation và pipeline GA phù hợp với cấu trúc dữ liệu. Chromosome chỉ chứa node trung gian; điều kiện region được mã hóa trong candidate set; hub đầu--cuối được loại khỏi chromosome; mutation cho phép cả thay node và đổi vị trí; repair xử lý gene sai candidate và hạn chế trùng lặp. Pipeline đồng thời lưu trạng thái success, error reason, runtime và các thành phần fitness ở cấp tuyến.
+
+Đóng góp thứ ba là xây dựng hàm fitness theo từng mức độ phức tạp. Distance-only cung cấp ablation; capacity và time penalty đưa các tín hiệu vận hành lịch sử vào quá trình lựa chọn. Thiết kế bốn biến thể ban đầu cho phép tách ảnh hưởng của từng thành phần, còn hai constrained configurations hỗ trợ phân tích độ nhạy của hệ số thời gian.
+
+Các nội dung trên là đóng góp về mô hình hóa và hiện thực ứng dụng. Luận văn không đề xuất một họ evolutionary algorithm mới và không khẳng định các operator được sử dụng có tính mới về lý thuyết.
+
+
+\subsection{Đóng góp về thực nghiệm}
+
+Luận văn xây dựng một quy trình thực nghiệm end-to-end trên dữ liệu quy mô lớn, từ parse và lọc tuyến, xây dựng lookup, baseline, GA variants, tuning trên mẫu đến full run. Ba cấu hình GA full đều xử lý thành công 919.366 tuyến hợp lệ và lưu kết quả chi tiết cho từng bản ghi.
+
+Thực nghiệm không chỉ báo cáo giá trị trung bình mà còn phân tích improved-route ratio, penalty, runtime, tỷ lệ tuyến xấu đi và các worst cases. Kết quả được phân tầng theo số node, phạm vi region, khoảng cách gốc và order amount. Cách đánh giá này cho thấy hiệu quả trung bình không đồng nghĩa với an toàn trên mọi trường hợp và giúp xác định nhóm tuyến cần acceptance rule hoặc kiểm tra bổ sung.
+
+Một đóng góp thực nghiệm quan trọng khác là lượng hóa trade-off. Mô hình chính giảm 0,54 điểm phần trăm improvement so với distance-only, trong khi tăng trọng số time penalty tiếp tục làm giảm time penalty nhưng tăng tỷ lệ worse. Kết quả cung cấp cơ sở định lượng cho việc lựa chọn hệ số thay vì mặc định cấu hình tối ưu khoảng cách là phương án phù hợp nhất.
+
+
+\subsection{Đóng góp về ứng dụng}
+
+Ở góc độ ứng dụng, luận văn cung cấp một quy trình sinh tuyến candidate dựa trên dữ liệu cho nhà cung cấp dịch vụ logistics thương mại điện tử. Phương pháp có thể hỗ trợ planner sàng lọc số lượng lớn tuyến, xác định những tuyến có tiềm năng cải thiện và so sánh các phương án theo distance proxy cùng dấu hiệu capacity/time.
+
+Phân tích worst cases dẫn đến các khuyến nghị triển khai cụ thể: seed tuyến lịch sử vào quần thể, sử dụng tuyến lịch sử làm incumbent, chỉ chấp nhận tuyến đề xuất khi vượt qua acceptance rule, kiểm tra feasibility sau tối ưu và fallback khi phương án không đạt điều kiện. Những cơ chế này giúp chuyển kết quả nghiên cứu từ một bộ sinh nghiệm sang công cụ hỗ trợ quyết định có kiểm soát.
+
+Đóng góp ứng dụng hiện dừng ở mức proof-of-concept trên dữ liệu đã biến đổi. Luận văn chưa chứng minh hiệu quả tài chính, mức giảm lead time thực tế hoặc khả năng triển khai trực tiếp trong hệ thống điều phối doanh nghiệp.
+
+
+\section{Hạn chế của đề tài}
+
+Các kết quả của luận văn cần được xem xét cùng những hạn chế sau:
+
+\begin{itemize}
+    \item \textbf{Capacity và time là proxy.} Capacity được ước lượng từ phân vị order amount lịch sử; waiting/travel time được tổng hợp bằng trung bình và fallback. Các đại lượng này không phải capacity thiết kế, lịch chuyến hoặc SLA chính thức.
+
+    \item \textbf{Khoảng cách chưa phản ánh road network.} Haversine được tính trên tọa độ đã biến đổi, nên chỉ là đại lượng so sánh nội bộ. Kết quả không phản ánh đường cấm, cầu đường, tốc độ, tải trọng hoặc quãng đường thực tế.
+
+    \item \textbf{Chưa có traffic thời gian thực.} Travel time không thay đổi theo thời điểm, tình trạng tắc nghẽn, thời tiết hoặc sự cố vận hành.
+
+    \item \textbf{Chưa có time window chi tiết.} Time penalty sử dụng ngưỡng tương đối bằng 1,10 lần thời gian lịch sử, không mô hình hóa giờ đóng/mở, cutoff, lịch xe hoặc cam kết giao nhận.
+
+    \item \textbf{Chưa xét phân công phương tiện.} Mô hình không chứa số xe, tải trọng xe, tài xế, lịch khởi hành hoặc quyết định ghép chuyến; vì vậy chưa phải một mô hình VRP hoàn chỉnh.
+
+    \item \textbf{Tối ưu độc lập từng tuyến.} Nhiều tuyến có thể đồng thời chuyển sang cùng một node, nhưng mô hình không cập nhật tải toàn mạng sau từng quyết định. Capacity penalty cấp tuyến chưa ngăn được quá tải tổng hợp.
+
+    \item \textbf{Chưa đánh giá nhiều random seed trên full data.} Kết quả chính sử dụng seed 42. Chưa có khoảng tin cậy, kiểm định độ ổn định hoặc phân tích độ nhạy đồng thời theo seed và cấu hình song song.
+
+    \item \textbf{Candidate replacement cần xác nhận nghiệp vụ.} Candidate cùng region chưa bảo đảm cùng loại HUB/SOC, lane vận tải, lịch kết nối, năng lực hoặc vai trò trong mạng lưới. Một số tuyến đề xuất thay SOC bằng HUB.
+
+    \item \textbf{Repair và feasibility chưa hoàn chỉnh.} Repair hạn chế nhưng chưa bảo đảm loại node trùng trong mọi trường hợp. Pipeline chưa có validator độc lập cho uniqueness, lane và các hard constraints vận hành.
+
+    \item \textbf{Tuyến lịch sử chưa được dùng làm incumbent bắt buộc.} Quần thể khởi tạo ngẫu nhiên có thể không chứa node lịch sử; vì vậy ngay cả distance-only vẫn có một tỷ lệ nhỏ tuyến bị xấu đi.
+
+    \item \textbf{Penalty của ablation chưa được tính hậu nghiệm.} Khi một $\lambda$ bằng 0, mã nguồn trả penalty tương ứng bằng 0. Do đó chưa thể so sánh feasibility của distance-only với constrained model chỉ từ các cột summary hiện có.
+
+    \item \textbf{Phép so sánh chưa hoàn toàn tương đương.} Nearest Neighbor chỉ reorder node hiện hữu, trong khi GA có thể thay node và sử dụng ngân sách tính toán lớn hơn. Kết quả không tạo thành benchmark thuật toán trên cùng không gian nghiệm.
+
+    \item \textbf{Chưa có benchmark tối ưu hoặc kiểm chứng thực địa.} Luận văn chưa so sánh với exact solver, các metaheuristic khác trên cùng formulation, dữ liệu vận hành sau triển khai hoặc A/B test.
+\end{itemize}
+
+Những hạn chế này xác định phạm vi kết luận: nghiên cứu chứng minh khả năng xây dựng và chạy một pipeline evolutionary computation trên dữ liệu lớn, nhưng chưa chứng minh phương án sẵn sàng triển khai tự động trong vận hành thực tế.
+
+
+\section{Hướng phát triển}
+
+\subsection{Nâng cấp dữ liệu khoảng cách và thời gian}
+
+Hướng ưu tiên đầu tiên là thay distance proxy bằng ma trận khoảng cách hoặc thời gian từ road network. Dữ liệu có thể được xây dựng từ routing engine, GPS lịch sử hoặc API bản đồ, đồng thời xét loại phương tiện, tải trọng, đường cấm, phí cầu đường và hướng di chuyển. Với dữ liệu này, fitness có thể phản ánh gần hơn chi phí vận hành thực tế.
+
+Travel time nên được phân tầng theo khung giờ, ngày trong tuần, mùa vụ và trạng thái traffic. Waiting time tại node có thể được ước lượng theo mức tải, ca vận hành và loại hàng thay vì một giá trị trung bình cố định. Time window, cutoff và SLA cần được mô hình hóa trực tiếp để thay ngưỡng 1,10 lần lịch sử.
+
+
+\subsection{Mô hình hóa ràng buộc chặt chẽ hơn}
+
+Các điều kiện bắt buộc như đúng loại cơ sở, lane khả dụng, node không trùng, capacity tối đa và time window có thể được chuyển từ penalty mềm thành hard constraints. Candidate set cần được xây dựng từ cả region, loại node, khả năng kết nối và quy tắc vận hành. Một feasibility validator độc lập nên kiểm tra tuyến trước khi đưa vào tập đề xuất.
+
+Capacity cần được mở rộng từ proxy cấp node--tuyến thành mô hình tải tổng hợp theo thời gian. Điều này đòi hỏi tối ưu đồng thời nhiều tuyến hoặc cập nhật residual capacity sau mỗi quyết định. Khi kết hợp với số lượng và sức chứa phương tiện, bài toán có thể được mở rộng về phía vehicle assignment hoặc một biến thể VRP/network flow phù hợp hơn.
+
+
+\subsection{Tối ưu đa mục tiêu}
+
+Thay vì gộp distance, capacity và time bằng một bộ trọng số cố định, nghiên cứu tiếp theo có thể xây dựng Multi-objective Genetic Algorithm. Đầu ra là Pareto front gồm các tuyến không bị trội đồng thời trên nhiều mục tiêu. Planner có thể chọn phương án theo ưu tiên vận hành thay vì phụ thuộc một cặp $\lambda_C,\lambda_T$ duy nhất.
+
+Pareto front cũng giúp trình bày trade-off trực quan: mức giảm khoảng cách phải đánh đổi bao nhiêu time penalty hoặc capacity risk. Các tiêu chí khác như chi phí tiền tệ, độ ổn định của tuyến, phát thải và mức độ thay đổi so với quy trình hiện hữu có thể được bổ sung khi dữ liệu cho phép.
+
+
+\subsection{Cải tiến thuật toán}
+
+GA có thể được lai ghép với local search như relocate, swap, 2-opt hoặc large neighborhood search để cải thiện offspring trước khi đưa vào thế hệ tiếp theo. Population có thể được seed bằng Historical, Nearest Neighbor và các heuristic chọn node theo region. Cơ chế diversity management, adaptive mutation và adaptive penalty có thể giảm hội tụ sớm và hạn chế phụ thuộc vào một cấu hình cố định.
+
+Cần bổ sung early stopping, cache khoảng cách/fitness và chiến lược phân bổ ngân sách theo độ khó của tuyến. Tuyến ngắn hoặc không có gene có thể được xử lý bằng quy tắc trực tiếp; tuyến có candidate set lớn nhận thêm population hoặc generations. Việc chạy nhiều seed cho phép báo cáo trung bình, độ lệch chuẩn và khoảng tin cậy.
+
+Ngoài GA, nên so sánh trên cùng formulation với Simulated Annealing, Tabu Search, Ant Colony Optimization, Particle Swarm Optimization, Variable/Large Neighborhood Search và các Hybrid Genetic Search hiện đại. Với instance nhỏ, exact solver hoặc enumeration có thể cung cấp nghiệm tối ưu/cận dưới để ước lượng optimality gap đúng nghĩa.
+
+
+\subsection{Mở rộng sang phân công xe và tối ưu toàn mạng}
+
+Một hướng phát triển quan trọng là kết hợp lựa chọn node trung gian với phân công phương tiện, lịch khởi hành, tải trọng và ghép chuyến. Khi đó, quyết định của nhiều tuyến cần được tối ưu đồng thời dưới capacity theo thời gian. Bài toán có thể mở rộng từ tái cấu trúc từng tuyến sang thiết kế luồng middle-mile hoặc network design động.
+
+Mô hình toàn mạng cũng cho phép đánh giá tác động lan truyền: một node thay thế tốt cho một tuyến riêng lẻ có thể trở thành bottleneck khi nhận hàng từ nhiều tuyến. Các ràng buộc cân bằng tải, giới hạn lane và khả năng phục hồi khi node gián đoạn có thể được bổ sung ở cấp mạng.
+
+
+\subsection{Kiểm chứng trong môi trường thực tế}
+
+Trước khi triển khai, cần thực hiện đánh giá offline bằng dữ liệu road network và replay theo thời gian. Các tuyến đề xuất nên được chuyên gia vận hành đánh giá về tính hợp lệ, khả năng kết nối và mức độ chấp nhận thay đổi. Kết quả phản hồi có thể được dùng để điều chỉnh candidate rule, penalty và acceptance threshold.
+
+Sau giai đoạn offline, có thể thực hiện pilot hoặc A/B testing trên một phạm vi tuyến nhỏ. Các chỉ số cần theo dõi gồm quãng đường thực, lead time, tỷ lệ đúng SLA, mức sử dụng capacity, chi phí, tỷ lệ điều phối viên chấp nhận đề xuất và sự cố phát sinh. Việc triển khai nên có fallback về tuyến lịch sử, giám sát drift và cơ chế audit cho từng quyết định.
+
+
+\paragraph{Tổng kết.}
+
+Luận văn đã xây dựng một quy trình ứng dụng tính toán tiến hóa cho bài toán tái cấu trúc tuyến middle-mile trên dữ liệu logistics quy mô lớn. Kết quả cho thấy GA có khả năng tạo mức cải thiện distance proxy đáng kể và cơ chế penalty làm thay đổi lựa chọn nghiệm theo hướng cân bằng hơn với các tín hiệu vận hành. Đồng thời, phân tích rủi ro chỉ ra rằng kết quả trung bình tốt chưa đủ để triển khai tự động nếu thiếu incumbent, feasibility check và dữ liệu vận hành đầy đủ.
+
+Giá trị cốt lõi của nghiên cứu nằm ở việc nối kết phát biểu bài toán, dữ liệu lịch sử, thuật toán quần thể và quy trình đánh giá có kiểm soát. Các hướng phát triển về road network, hard constraints, multi-objective optimization, hybrid search, vehicle assignment và kiểm chứng thực địa là những bước cần thiết để chuyển proof-of-concept thành một hệ thống hỗ trợ quyết định có khả năng áp dụng trong thực tế.

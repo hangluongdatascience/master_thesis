@@ -752,3 +752,147 @@ Kết quả mong muốn cuối ngày:
 - Có bảng kết quả gần-final cho chương 4.
 - Có luận điểm rõ: GA không ràng buộc chỉ là ablation/upper-bound distance; GA có `penalty_capacity` và `penalty_time` là mô hình chính thức vì ràng buộc vận hành là bắt buộc.
 - Chốt `lc50_lt100` chỉ nên giữ trong phần sensitivity analysis, không dùng làm model chính.
+
+### Ngày 2026-07-13
+
+Mục tiêu: chuyển kết quả code/experiment thành nội dung viết được cho Chương 3 - Phương pháp nghiên cứu và mô hình đề xuất.
+
+- [ ] Viết nháp phần mô tả bài toán:
+  - input: route hiện hữu, logistics nodes, tọa độ, region, order amount, waiting/travel time;
+  - output: route đề xuất sau tối ưu;
+  - ràng buộc bắt buộc: Hub đầu/cuối cố định, capacity, time;
+  - phạm vi: middle-mile route optimization, chưa xét vehicle assignment.
+- [ ] Viết phần tiền xử lý dữ liệu:
+  - parse route;
+  - loại route không hợp lệ dưới 2 nodes;
+  - build `location_dict`, `region_lookup`;
+  - tính Haversine distance;
+  - mô tả 919,366 valid routes và 1,157 invalid routes.
+- [ ] Viết phần baseline:
+  - Historical baseline;
+  - Nearest Neighbor fixed hub;
+  - lý do Nearest Neighbor chỉ reorder intermediate nodes và giữ Hub đầu/cuối.
+- [ ] Viết phần formulation GA:
+  - chromosome là danh sách node trung gian;
+  - candidate node theo region;
+  - start/end Hub cố định;
+  - operators: initialization, tournament selection, crossover, mutation, repair, elitism.
+- [ ] Viết rõ fitness chính thức:
+
+```text
+fitness = distance + lambda_capacity * penalty_capacity + lambda_time * penalty_time
+```
+
+- [ ] Nhấn mạnh `ga_capacity_time_lc50_lt50` là mô hình đề xuất chính thức vì capacity/time là ràng buộc bắt buộc.
+- [ ] Ghi rõ `ga_distance_only` chỉ là ablation/upper-bound để so sánh, không phải model chính.
+- [ ] Ghi rõ `ga_capacity_time_lc50_lt100` là sensitivity analysis khi tăng trọng số time penalty.
+- [ ] Tạo file draft nếu chưa có:
+  - ưu tiên: `docs/chapter_3_methodology_draft.md`;
+  - có thể copy sau vào file Word luận văn.
+
+Kết quả mong muốn cuối ngày:
+
+- Có bản nháp Chương 3 đủ khung để đưa vào luận văn.
+- Người đọc hiểu vì sao model chính phải có cả `penalty_capacity` và `penalty_time`.
+- Công thức, biến, dữ liệu và quy trình chạy experiment được mô tả nhất quán với code.
+
+### Ngày 2026-07-14
+
+Mục tiêu: viết nháp Chương 4 - Thiết kế thực nghiệm, kết quả và phân tích.
+
+- [ ] Viết phần setup thực nghiệm:
+  - dataset: 920,523 total routes;
+  - GA valid routes: 919,366;
+  - invalid routes: 1,155 single-node, 2 empty;
+  - cấu hình GA: population 50, generations 50, crossover 0.9, mutation 0.1, workers 4.
+- [ ] Đưa bảng kết quả full vào Chương 4:
+  - Historical baseline;
+  - Nearest Neighbor fixed hub;
+  - `ga_distance_only`;
+  - `ga_capacity_time_lc50_lt50`;
+  - `ga_capacity_time_lc50_lt100`.
+- [ ] Viết phần đọc kết quả chính:
+  - Historical baseline không cải thiện;
+  - Nearest Neighbor cải thiện nhẹ 0.12%;
+  - `ga_distance_only` đạt 17.09% nhưng không có ràng buộc bắt buộc;
+  - `ga_capacity_time_lc50_lt50` đạt 16.56% và là model chính;
+  - `lc50_lt100` đạt 16.31%, giảm time penalty nhưng trade-off distance/risk cao hơn.
+- [ ] Viết phần sensitivity analysis:
+  - so sánh `lc50_lt50` và `lc50_lt100`;
+  - time penalty giảm 0.211 -> 0.195;
+  - improvement giảm 16.56% -> 16.31%;
+  - worse route ratio tăng 2.91% -> 3.85%;
+  - kết luận chọn `lc50_lt50`.
+- [ ] Viết phần risk analysis:
+  - route bị tệ hơn route gốc;
+  - giải thích vì GA có objective đa mục tiêu và candidate replacement theo region;
+  - nhấn mạnh đây là điểm cần kiểm soát khi triển khai thực tế.
+- [ ] Viết phần giới hạn thực nghiệm:
+  - capacity/time là proxy từ dữ liệu lịch sử;
+  - chưa có traffic realtime;
+  - chưa có time window chi tiết;
+  - chưa xét vehicle assignment;
+  - chưa kiểm tra nhiều random seed do giới hạn thời gian tính toán.
+- [ ] Tạo file draft nếu chưa có:
+  - ưu tiên: `docs/chapter_4_results_draft.md`;
+  - bảng nguồn: `data/processed/report_full/model_comparison_full.md`;
+  - risk source: `data/processed/report_full/ga_full_risk_summary.md`.
+
+Kết quả mong muốn cuối ngày:
+
+- Có bản nháp Chương 4 đủ bảng và luận điểm chính.
+- Chốt narrative chính: model có penalty là model chính thức, distance-only chỉ là ablation.
+- Có thể bắt đầu chuyển nội dung sang file Word luận văn.
+
+## Log ngày 2026-09-16 - Notebook full EDA có output
+
+- [x] Tạo `notebooks/full_eda_analysis.ipynb`: tính lại trực tiếp từ hai CSV raw, không chỉ đọc báo cáo đã xuất.
+- [x] Chạy trên 920.523 bản ghi, gồm 919.366 tuyến hợp lệ và 979 node tham chiếu.
+- [x] Lưu output của 14 ô code trong notebook; kiểm tra không có lỗi thực thi.
+- [x] Xuất 38 bảng CSV và 21 hình, mỗi hình có PNG 300 DPI và SVG trong `data/processed/eda_full_notebook/`.
+- [x] Đồng bộ hình với `docs/chart_style_skills.md` qua `src/visualization/chart_style.py`: xanh–navy, nền trắng, font DejaVu Sans và định dạng số Việt Nam.
+- [x] Bao phủ chất lượng/missing, cấu trúc tuyến, vùng/OD, tọa độ biến đổi, khoảng cách, lượng đơn, thời gian, node SOC/HUB, capacity proxy, tương quan, ngoại lệ và gap NN.
+- [x] Tách thống kê full data với scatter lấy mẫu tối đa 50.000 tuyến, seed 42; lưu row_id của mẫu.
+- [x] Thêm `experiments/execute_eda_notebook.py` và `requirements-eda.txt` để tái chạy và lưu output.
+- [x] Thêm sáu kiểm tra hồi quy trong `experiments/test_eda_helpers.py`; tất cả đạt.
+- [x] Lưu manifest gồm hash input/style, phiên bản thư viện, seed và quy ước metric.
+- Giữ nguyên notebook `full_eda_report.ipynb` và script EDA cũ; dùng `full_eda_analysis.ipynb` làm notebook phân tích mới.
+- Lưu ý: `WAITING_MAPPING='pipeline'` là mặc định để bám mã nguồn hiện tại. Bảng `waiting_mapping_audit` đối chiếu cách gắn FM/SOC/LM theo tên cột; số quan sát HUB khác đáng kể ở tuyến ngắn. Không âm thầm sửa thuật toán tối ưu.
+- Không coi tổng thời gian một phần là lead time đầy đủ, capacity proxy là công suất thiết kế, hoặc gap NN là optimality gap có chứng minh. Không tự loại outlier hay bản ghi tuyến lặp.
+
+### Cập nhật - Chuyển full EDA thành notebook độc lập
+
+- Theo yêu cầu chỉnh trực tiếp từng hình, `notebooks/full_eda_analysis.ipynb` đã được chuyển sang toàn bộ mã nguồn inline: không import từ `src`, không dùng lớp `FullEDA`, không gọi script bên ngoài khi Run All.
+- Parse dữ liệu, Haversine, quy ước waiting time, thống kê, palette/style và hàm xuất kết quả đều được định nghĩa trong notebook.
+- Có 21 ô vẽ riêng tương ứng 21 file hình. Mỗi ô có lệnh Matplotlib và `figsize` rõ ràng; tự lấy lại dữ liệu vẽ để hạn chế phụ thuộc biến tạm của hình khác.
+- Đã chạy lại thành công toàn bộ bản inline: 49 ô code, không có lỗi; lưu sẵn output trong notebook. Phạm vi vẫn là 920.523 bản ghi, 919.366 tuyến hợp lệ, 38 bảng CSV và 21 cặp PNG/SVG.
+- Thêm `experiments/test_inline_eda_notebook.py` để kiểm tra không tải mã ngoài, các hàm hỗ trợ được nhúng, mỗi hình có một ô riêng và chạy lại exporter không tăng đếm hình. Tổng 12 kiểm tra EDA đạt.
+- Kiểm tra bổ sung tái chạy hình theo thứ tự đảo ngược không được thực hiện vì yêu cầu cấp quyền chạy bị từ chối; không đánh dấu kiểm tra này là đã đạt.
+- Sau khi sửa một hình: chạy lại ô hình, rồi chạy lại ô manifest cuối nếu cần cập nhật danh mục; Save notebook để giữ output.
+
+### Cập nhật - Bảng màu nóng–lạnh và nhận diện vùng
+
+- Cập nhật `docs/chart_style_skills.md` và palette inline của notebook: Bắc xanh dương `#3B6FB6`, Trung cam san hô `#E76F51`, Nam xanh ngọc `#2A9D8F`; dùng nhất quán ở các hình theo vùng.
+- Bổ sung vàng ấm và tím cho các nhóm không phải vùng; SOC vàng, HUB tím. Heatmap vẫn mã hóa giá trị số bằng thang màu chung; scatter tuyến ghi rõ màu theo vùng hub đầu.
+- Chạy lại thành công 49 ô code, không có lỗi; cập nhật output notebook và 21 cặp PNG 300 DPI/SVG. Số liệu và phạm vi EDA không thay đổi.
+- Manifest lưu cả bảng màu vùng, phạm vi tuyến và nhóm phân loại để truy xuất quy ước màu.
+- Tổng 14 kiểm tra hồi quy đạt; đã xem hình phân bố vùng và bố trí tọa độ để xác nhận ba màu riêng biệt.
+
+### Log ngày 2026-09-17 - Tổ chức EDA theo câu hỏi
+
+- Tổ chức `notebooks/full_eda_analysis.ipynb` theo 8 câu hỏi Q1–Q8: chất lượng dữ liệu, cấu trúc mạng lưới, phân bố biến chính, khác biệt nhóm tuyến, sàng lọc node, tương quan, ngoại lệ và dư địa cải thiện NN.
+- Thêm bản đồ câu hỏi đầu notebook; từng hình có tiêu đề câu hỏi con và mã câu hỏi. Cuối mỗi nhóm có câu trả lời tính trực tiếp từ dữ liệu, nguồn bằng chứng, giới hạn diễn giải và hàm ý.
+- Bổ sung grid 3×3 cho 9 trường thời gian, grid 2×3 cho ba biến chính toàn miền/log1p; mở rộng hình theo nhóm tuyến và scatter thành grid 2×2. Giữ các hình phân bố riêng để chỉnh sửa và chọn đưa vào luận văn.
+- Xuất `tables/eda_question_answers.csv` và lưu câu hỏi/câu trả lời vào manifest. Không biến dấu hiệu chờ thành kết luận quá tải, proxy thành công suất thực, hay heuristic gap thành optimality gap.
+- Chạy lại thành công 59 ô code, không có lỗi; đã lưu output. Có 39 bảng CSV và 23 cặp PNG 300 DPI/SVG, phạm vi vẫn là 920.523 bản ghi và 919.366 tuyến hợp lệ.
+- Tổng 16 kiểm tra hồi quy đạt; xác nhận mọi hình có mã câu hỏi, đủ 8 ô trả lời và bố cục grid được khai báo trực tiếp trong mã inline.
+
+### Cập nhật - Style pastel fill–stroke theo cấu hình mới
+
+- Thay palette bão hòa/navy bằng bốn cặp pastel do người dùng cung cấp: xanh dương, xanh lá, cam, tím; nền trắng và chữ `#2F3A45`.
+- Bắc dùng cặp xanh dương, Trung dùng cam, Nam dùng xanh lá. Cột/histogram/scatter có fill và stroke cùng tông; nhãn vùng heatmap dùng stroke, bảng dùng nền nhạt và chữ đậm để dễ đọc.
+- Cấu hình font sans-serif ưu tiên Helvetica → Arial → Aptos → DejaVu Sans; mặc định 14 pt, tiêu đề 20 pt, nhãn trục 15 pt. Máy hiện chọn Arial; không cài thêm font.
+- Tăng `figsize` và hỗ trợ xuống dòng tiêu đề/nhãn của grid; giữ toàn bộ mã style và vẽ inline, không thêm phụ thuộc `src`.
+- Đồng bộ `docs/chart_style_skills.md`, README và manifest (fill, stroke, bảng màu vùng, danh sách font và phiên bản style). Giữ cấu trúc 8 câu hỏi EDA và số liệu không đổi.
+- Chạy lại bản cuối thành công: 59 ô code, không lỗi, 39 bảng CSV và 23 cặp PNG 300 DPI/SVG; đủ 8 câu trả lời và hash style khớp file hiện hành.
+- Tổng 19 kiểm tra hồi quy đạt; đã kiểm tra trực quan hình vùng, grid thời gian, grid chỉ báo theo nhóm và heatmap OD.

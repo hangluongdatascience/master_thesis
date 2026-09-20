@@ -1,0 +1,485 @@
+
+\chapter{TỔNG QUAN NGHIÊN CỨU VÀ CƠ SỞ LÝ THUYẾT}
+\label{chapter:BasedKnowledge}
+
+Chương này tập trung trình bày các hướng nghiên cứu và kiến thức nền tảng phục vụ bài toán tái cấu trúc tuyến trung gian (middle-mile). Khác với Chương~\ref{chapter:Introduction}, nội dung tại đây không mô tả sự tăng trưởng của thị trường hoặc quy trình giao nhận tổng quát, mà tập trung vào đặc điểm tính toán của bài toán thực tế, sự phát triển của các phương pháp tối ưu tuyến và cơ sở lý thuyết của phương pháp được sử dụng trong luận văn.
+
+Trước hết, chương phân tích vai trò của khoảng cách, thời gian, năng lực xử lý, cấu trúc mạng lưới và chi phí vận hành trong thiết kế tuyến. Tiếp theo, các hướng nghiên cứu được hệ thống hóa từ phương pháp tối ưu chính xác, heuristic, metaheuristic, tính toán tiến hóa đến học sâu và học tăng cường. Cuối cùng, chương trình bày lý thuyết đồ thị, bài toán TSP, bài toán VRP, phương pháp đo khoảng cách Haversine, thuật toán Nearest Neighbor, thuật toán di truyền và phương pháp xử lý ràng buộc bằng cơ chế phạt (penalty). Các nội dung về dữ liệu, cách ước lượng proxy và cấu hình triển khai cụ thể được trình bày ở các chương sau.
+
+
+\section{Tổng quan bài toán tối ưu tuyến trong logistics}
+
+Tối ưu tuyến trong logistics liên quan đến việc xác định phương án di chuyển hoặc luân chuyển hàng hóa giữa các điểm (node) trong mạng lưới nhằm cải thiện một hoặc nhiều tiêu chí vận hành như thời gian, quãng đường, chi phí,... Tùy thuộc vào từng phạm vi mô hình, quyết định tối ưu có thể liên quan đến việc lựa chọn đường đi, các node trung gian, thứ tự phục vụ hoặc cách phân bổ nhu cầu trên mạng lưới. Một lớp bài toán nền tảng là \textit{Vehicle Routing Problem} (VRP), trong đó các quyết định điển hình bao gồm phân bổ khách hàng cho phương tiện và xác định thứ tự ghé thăm, mục tiêu thường liên quan đến tổng khoảng cách, thời gian hoặc chi phí vận chuyển \cite{laporte2009}.
+
+Trong các mô hình định tuyến cổ điển, khoảng cách hoặc chi phí di chuyển thường giữ vai trò quan trọng trong hàm mục tiêu. Song, đối với một mạng lưới logistics được vận hành trong thực tế, hiệu quả của một tuyến còn có thể chịu ảnh hưởng bởi thời gian vận chuyển, thời gian chờ tại các điểm trung chuyển, thời gian xử lý và lịch điều phối giữa các chặng. Trong mạng lưới \textit{middle-mile}, sự đánh đổi giữa mức độ hợp nhất hàng hóa, tần suất điều phối, thời gian chờ và chi phí có thể làm thay đổi phương án vận chuyển được lựa chọn \cite{greening2023}. Vì vậy, tuyến có khoảng cách địa lý ngắn nhất không nhất thiết là phương án phù hợp nhất về mặt vận hành thực tế.
+
+Trong phạm vi luận văn này, mỗi tuyến được biểu diễn bởi một chuỗi có thứ tự gồm hub đầu, các node logistics trung gian và hub cuối. Hai hub đầu cuối được giữ cố định, trong khi các vị trí trung gian có thể lựa chọn các node thay thế phù hợp theo vùng. Bài toán được xem xét ở mức từng bản ghi tuyến: với một cặp đầu--cuối xác định, phương pháp tối ưu tìm kiếm cấu hình các node trung gian nhằm cải thiện hàm mục tiêu của tuyến. Do đó, phạm vi nghiên cứu không bao gồm bài toán phân công đồng thời toàn bộ đội xe hoặc tối ưu toàn bộ mạng lưới logistics trong một mô hình duy nhất.
+
+
+\subsection{Bối cảnh logistics thương mại điện tử}
+
+Sự phát triển của thương mại điện tử đang làm gia tăng mức độ phức tạp trong việc tổ chức và vận hành chuỗi cung ứng, đặc biệt khi doanh nghiệp phải xử lý nhu cầu có tính biến động và phối hợp nhiều giai đoạn logistics khác nhau. Các nghiên cứu tổng quan về chuỗi cung ứng thương mại điện tử chỉ ra rằng những vấn đề như sự bất định của nhu cầu, phối hợp logistics, lựa chọn phương án giao hàng chặng cuối và kiểm soát chi phí là những nội dung quan trọng trong quá trình tổ chức hệ thống \cite{almashalah2022}. Trong bối cảnh đó, việc lựa chọn tuyến và các node trung gian không chỉ liên quan đến khoảng cách di chuyển mà còn cần được xem xét cùng những thông tin vận hành có sẵn trong dữ liệu.
+
+Từ góc độ khoa học máy tính, bài toán nghiên cứu có ba đặc điểm đáng chú ý. Thứ nhất, không gian quyết định mang tính tổ hợp do một tuyến có thể được hình thành từ nhiều cách lựa chọn và sắp xếp các node trung gian. Thứ hai, chất lượng của một nghiệm được đánh giá thông qua nhiều đại lượng có bản chất và đơn vị khác nhau, chẳng hạn khoảng cách, thời gian và mức tải tương đối tại node. Thứ ba, bộ dữ liệu được sử dụng trong nghiên cứu không cung cấp đầy đủ các thông tin như công suất thiết kế của từng cơ sở, chi phí vận hành bằng tiền hay thời gian di chuyển trên mọi node. Do vậy, một số đại lượng đại diện được sử dụng trong quá trình mô hình hóa và giới hạn diễn giải của chúng cần được xác định rõ.
+
+Vì vậy, quá trình tối ưu trong luận văn không chỉ hướng tới việc giảm giá trị của hàm mục tiêu mà còn chú trọng đến khả năng xử lý tập dữ liệu có quy mô lớn, khả năng tái lập quy trình thực nghiệm và khả năng phân tích nguyên nhân dẫn đến sự cải thiện hoặc suy giảm của từng phương án. Phương pháp nghiên cứu được tổ chức theo từng lớp: trước hết xây dựng các phương pháp cơ sở để đối chiếu, tiếp theo khảo sát bài toán tối ưu theo khoảng cách, và sau đó bổ sung các thành phần phạt nhằm đưa thông tin vận hành (thời gian và mức tải) vào quá trình đánh giá nghiệm.
+
+\subsection{Mạng lưới vận chuyển middle-mile}
+
+Mạng lưới middle-mile có thể được mô hình hóa như một đồ thị gồm các cơ sở logistics và các liên kết vận chuyển giữa chúng. node có thể đại diện cho trung tâm phân loại, kho trung chuyển hoặc kho phát; cạnh biểu diễn khả năng di chuyển hàng hóa giữa hai cơ sở. Hàng hóa đi từ điểm đầu qua một hoặc nhiều node trung gian trước khi đến điểm bàn giao cho mạng lưới phát cuối (last-mile delivery).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter2/2.1.2_middle_mile_network_graph.png}
+    \caption{Mô hình các node trong middle-mile network}
+    \label{fig:my_image}
+\end{figure}
+
+Về mặt mô hình hóa, middle-mile là một mạng trong đó quyết định lựa chọn liên kết và node trung gian có quan hệ với mức hợp nhất hàng, tần suất điều phối và thời gian chờ. Greening, Dahan và Erera xây dựng mô hình thiết kế mạng middle-mile có nguồn--đích cố định, trong đó yêu cầu thời gian hoàn thành (lead time) được tích hợp trực tiếp vào quyết định hợp nhất và định tuyến \cite{greening2023}. Công trình này gợi ý rằng đánh giá tuyến middle-mile cần xét cả cấu trúc đường đi và thông tin thời gian, thay vì chỉ cộng dồn khoảng cách giữa các node.
+
+Trong luận văn, mạng lưới không được tối ưu đồng thời ở cấp toàn cục. Mỗi tuyến lịch sử được xem như một đường đi có hai đầu mút cố định. Tại mỗi vị trí trung gian, tập ứng viên được xây dựng từ các node cùng vùng với node lịch sử ở vị trí đó. Cách mô hình hóa này kế thừa một phần cấu trúc vận hành từ dữ liệu và giới hạn không gian tìm kiếm. Tuy nhiên, tối ưu độc lập từng tuyến không mô phỏng được trường hợp nhiều tuyến đồng thời chuyển tải sang cùng một node.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter2/2.1.3_middle_mile_route_model.png}
+    \caption{Mô hình hóa tuyến middle-mile với hai đầu mút cố định và tập node ứng viên}
+    \label{fig:my_image}
+\end{figure}
+
+Điều kiện ``cùng vùng'' cũng không đồng nghĩa với tương đương hoàn toàn về nghiệp vụ. Hai node cùng vùng có thể khác nhau về loại cơ sở, lịch khai thác, liên kết vận chuyển hoặc năng lực thực tế. Do đó, tập ứng viên theo vùng là một điều kiện thay thế ở mức dữ liệu; tuyến do thuật toán đề xuất vẫn cần được đối chiếu với quy tắc vận hành trước khi triển khai.
+
+
+\subsection{Các yếu tố ảnh hưởng đến thiết kế tuyến}
+
+\paragraph{Khoảng cách.}
+Khoảng cách hay chiều dài quãng đường là một trong những đại lượng cơ bản của thiết kế tuyến và có liên hệ với thời gian vận chuyển, tiêu hao nhiên liệu và chi phí vận tải. Trong luận văn này, khoảng cách Haversine được sử dụng để so sánh nhất quán giữa các phương án khi dữ liệu đầu vào cung cấp tọa độ địa lý. Tuy nhiên, phương pháp này giúp biểu diễn khoảng cách địa lý giữa hai tọa độ và không tương đương với quãng đường thực tế. Do đó, giảm khoảng cách Haversine không đồng nghĩa với việc thời gian di chuyển hoặc chi phí vận hành thực tế giảm theo cùng tỷ lệ \cite{qureshi2002}.
+
+\paragraph{Thời gian.}
+Trong mạng lưới middle-mile, tổng thời gian của một kiện hàng có thể bao gồm thời gian vận chuyển giữa các node, thời gian xử lý tại node và thời gian chờ trước khi được chuyển tiếp. Vì vậy, các phương án có khoảng cách tương tự vẫn có thể khác đáng kể về tổng thời gian vận chuyển \cite{greening2023}. Trong nghiên cứu này, đại lượng thời gian được ước lượng từ dữ liệu lịch sử giữa các cặp node và được bổ sung bằng cơ chế thay thế khi thiếu dữ liệu. Do đó, đây là một proxy thời gian di chuyển (travel-time proxy) phục vụ so sánh giữa các nghiệm, không phải time window hoặc mức cam kết dịch vụ (service level arrangement - SLA) chính thức do doanh nghiệp cam kết với người dùng.
+
+\paragraph{Năng lực xử lý.}
+Năng lực xử lý tại node ảnh hưởng đến khả năng tiếp nhận, phân loại và chuyển tiếp hàng hóa. Khi lưu lượng hàng vượt khả năng xử lý thực tế của một node, hạn chế về nguồn lực có thể sinh hiện tượng nghẽn hàng và tăng thời gian chờ \cite{ishfaq2012}. Tuy nhiên, dữ liệu sử dụng trong luận văn không cung cấp công suất thiết kế của từng node theo ca hoặc theo thời điểm. Vì vậy, luận văn xây dựng một capacity proxy dựa trên phân bố số lượng đơn lịch sử. Đại lượng này chỉ phản ánh tương đối mức tải quan sát được trong quá khứ và không được diễn giải như công suất thực tế của node.
+
+\paragraph{Cấu trúc mạng lưới.}
+Vị trí địa lý, vùng, loại node (Kho phân loại, kho phát, kho trung chuyển,..) và các liên kết vận tải khả dụng quyết định tập route có thể triển khai trong thực tế. Hai node gần nhau về mặt địa lý chưa chắc có một tuyến vận chuyển trực tiếp; ngược lại, một node xa hơn có thể nằm trên một tuyến vận tải thuận lợi. Trong phạm vi dữ liệu hiện có, mô hình xây dựng các liên kết ứng viên từ tọa độ và giới hạn không gian tìm kiếm theo vùng, thay vì sử dụng một danh sách đầy đủ các tuyến đang được vận hành. Vì vậy, tính khả dụng của từng liên kết trong mạng lưới thực tế chưa được biểu diễn tường minh và cần được xem là một giới hạn của mô hình.
+
+\paragraph{Chi phí vận hành.}
+Chi phí vận hành thực tế thường bao gồm chi phí nhiên liệu, nhân công, phí đường bộ, chi phí khai thác cơ sở, chi phí phạt liên quan đến vi phạm cam kết dịch vụ và chi phí cơ hội của công suất. Các nghiên cứu về thiết kế mạng middle-mile cho thấy yêu cầu về thời gian dịch vụ và cấu trúc tuyến có thể tạo ra những đánh đổi đáng kể về chi phí vận hành \cite{greening2023}. Tuy nhiên, bộ dữ liệu của luận văn không chứa đầy đủ các thành phần chi phí dưới dạng tiền tệ. Do đó, luận văn không xây dựng một hàm chi phí tài chính trực tiếp mà sử dụng khoảng cách cùng các penalty chuẩn hóa như các tín hiệu thay thế. Vì vậy, phần quãng đường giảm được không được quy đổi trực tiếp thành một mức tiết kiệm tiền cụ thể khi chưa có mô hình chi phí phù hợp.
+
+Các yếu tố trên khẳng định rằng thiết kế tuyến trong mạng lưới middle-mile là một bài toán đánh đổi giữa nhiều mục tiêu và ràng buộc. Mô hình chỉ tối ưu khoảng cách cung cấp một mốc tham chiếu rõ ràng, trong khi việc bổ sung các penalty cho phép mô hình cân nhắc thêm các yếu tố thực tế được suy ra từ dữ liệu vận hành. Tuy nhiên, do các hệ số phạt (penalty) này được xây dựng từ các đại lượng proxy thay vì công suất, chi phí và SLA thực tế, hiệu quả của chúng cần được đánh giá thông qua các thí nghiệm so sánh và phân tích độ nhạy thay vì mặc định rằng một cấu hình đa thành phần luôn tốt hơn mô hình cơ sở.
+
+\section{Tổng quan các nghiên cứu liên quan}
+
+Phần tổng quan về các nghiên cứu liên quan được xây dựng từ 33 lượt phân tích, tương ứng với 29 công trình nghiên cứu tiêu biểu riêng biệt; một số công trình được xem xét ở nhiều khía cạnh nhằm làm rõ cả phương pháp thuật toán và biến thể bài toán. Các nghiên cứu được phân tích theo các tiêu chí gồm bài toán nghiên cứu, ý tưởng cốt lõi, biểu diễn nghiệm, hàm mục tiêu hoặc hàm thích nghi (fitness), phương pháp xử lý ràng buộc, cơ chế tìm kiếm, quy mô thực nghiệm và mức độ liên quan đến đề tài. Cách tiếp cận này cho phép đánh giá cả thuật toán được sử dụng trong các nghiên cứu song song vai trò và khả năng kế thừa của từng công trình đối với bài toán nghiên cứu của luận văn. Các nhận định và kết luận học thuật được đối chiếu và trích dẫn từ các nguồn công bố gốc.
+
+Các công trình liên quan được tổng hợp thành năm nhóm chính: nền tảng và các biến thể của bài toán định tuyến; các phương pháp tối ưu chính xác; heuristic và metaheuristic dựa trên tìm kiếm cục bộ; metaheuristic dựa trên quần thể và tính toán tiến hóa; và các nghiên cứu về khả năng mở rộng cùng những hướng tiếp cận bổ sung dựa trên học sâu và học tăng cường.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter2/2.2.1_knowledgebased.png}
+    \caption{Sơ đồ tổng quan các nhóm nghiên cứu liên quan đến luận văn}
+    \label{fig:my_image}
+\end{figure}
+
+Cách tổ chức này kết hợp hai trục phân tích. Trục thứ nhất tập trung vào đặc điểm và các biến thể của bài toán định tuyến, trong khi trục thứ hai tập trung vào các họ phương pháp được sử dụng để tìm kiếm nghiệm. Khả năng mở rộng và các phương pháp dựa trên học máy được xem như những hướng phân tích bổ sung nhằm soi chiếu phương pháp của luận văn trong một bối cảnh rộng hơn. Do đó, một số công trình có thể được đề cập ở nhiều mục khi cần làm rõ những khía cạnh khác nhau của nó. Tuy nhiên, những đóng góp chính và nội dung cốt lõi của mỗi công trình chỉ được phân tích chi tiết tại vị trí phù hợp nhất trong phần này.
+
+\subsection{Nền tảng và các biến thể của bài toán định tuyến}
+
+\paragraph{Nền tảng bài toán VRP.}
+
+Dantzig và Ramser đặt nền móng cho Vehicle Routing Problem thông qua bài toán điều phối xe chở nhiên liệu từ một kho nhiên liệu trung tâm đến nhiều trạm có nhu cầu và giới hạn sức chứa \cite{dantzig1959}. Công trình cho thấy rằng bài toán định tuyến không chỉ đi tìm một chu trình ngắn mà còn phải phân chia nhu cầu cho nhiều chuyến dưới ràng buộc sức chứa. Từ nền tảng này, VRP phát triển thành một họ các bài toán với nhiều biến thể về kho hàng (depot), cửa sổ thời gian (time window), thu gom và giao hàng (pickup--delivery), chu kỳ phục vụ và cấu trúc mạng lưới \cite{laporte2009}.
+
+VRP vì vậy cung cấp một hệ quy chiếu chung để mô tả các quyết định về tuyến, nhu cầu và ràng buộc. Tuy nhiên, đơn vị quyết định của luận văn không phải tập chuyến xe phục vụ khách hàng mà là chuỗi node logistics trung gian giữa hai hub cố định. Do đó, VRP được sử dụng làm nền tảng để mô hình hóa và so sánh, không phải tên gọi đồng nhất của bài toán thực nghiệm.
+
+\paragraph{Các biến thể và cơ chế mô hình hóa ràng buộc.}
+Các biến thể VRP được hình thành khi bổ sung những quyết định hoặc ràng buộc khác nhau. Capacitated VRP bổ sung nhu cầu khách hàng và sức chứa phương tiện từ nền tảng của Dantzig và Ramser \cite{dantzig1959}. VRP with Time Windows yêu cầu khách hàng được phục vụ trong khoảng thời gian xác định \cite{solomon1987}; biến thể soft time windows cho phép trễ nhưng gắn thêm phạt (penalty) \cite{taillard1997}. Multi-depot VRP cho phép nhiều kho và bổ sung quyết định gán tuyến hoặc khách hàng cho kho, còn Periodic VRP lựa chọn ngày phục vụ trong một kỳ kế hoạch \cite{vidal2012}.
+
+Các thuật ngữ capacity và time trong những biến thể trên không được đồng nhất với hai proxy của luận văn. Capacity cổ điển thường là sức chứa phương tiện và time window gắn với thời điểm phục vụ khách hàng; trong nghiên cứu này, capacity proxy đại diện cho năng lực xử lý tại node và time proxy đại diện cho tổng thời gian ước lượng của tuyến so với mốc lịch sử. Điểm kế thừa chủ yếu nằm ở cách đưa thông tin về vi phạm hoặc mức độ bất lợi vào quá trình đánh giá nghiệm, không phải ở việc các bài toán sử dụng cùng một loại ràng buộc vật lý.
+
+Nhóm Location-Routing Problem kết hợp quyết định lựa chọn cơ sở với quyết định xây dựng tuyến \cite{nagy2007}. Bài toán của luận văn có những nét tương đồng với nhóm này vì tồn tại quyết định lựa chọn node trung gian, nhưng không phải LRP đầy đủ: các cơ sở đã tồn tại, không có chi phí mở hoặc đóng, khách hàng không được gán đồng thời cho depot và toàn mạng không được tối ưu trong một mô hình chung.
+
+Bài toán cũng có nét gần TSP hoặc Shortest path vì đánh giá một chuỗi node, nhưng tập node trung gian không hoàn toàn cố định và đường đi không khép kín. Vì vậy, trong phạm vi luận văn, bài toán được xem là bài toán tái cấu trúc tuyến middle-mile thông qua lựa chọn node logistics trung gian. TSP, VRP và LRP được sử dụng làm nền tảng khái niệm và nguồn tham chiếu về phương pháp, thay vì được xem là các mô hình đồng nhất với bài toán thực nghiệm.
+
+\subsection{Các phương pháp tối ưu chính xác}
+
+Trong \textit{Linear Programming} (LP), biến quyết định được xem là liên tục và hàm mục tiêu cùng các ràng buộc có dạng tuyến tính. Khi quyết định tuyến phải nhận giá trị rời rạc hoặc nhị phân, mô hình được mở rộng thành \textit{Integer Programming} (IP) hoặc \textit{Mixed-Integer Programming} (MIP). Các mô hình này cho phép biểu diễn chặt chẽ điều kiện phục vụ, luồng hàng và sức chứa, nhưng số biến và ràng buộc có thể tăng nhanh theo kích thước bài toán \cite{nemhauser1988}.
+
+Kolen, Rinnooy Kan và Trienekens phát triển Branch-and-Bound cho VRP with Time Windows \cite{kolen1987}. Phương pháp này chia không gian nghiệm thành các nhánh, tính cận và loại các nhánh không thể tốt hơn nghiệm tốt nhất hiện tại. Desrochers, Desrosiers và Solomon sử dụng set-partitioning kết hợp column generation, trong đó mỗi cột tương ứng với một tuyến khả thi; bài toán định giá được giải dưới dạng đường đi ngắn nhất có ràng buộc thời gian và sức chứa \cite{desrochers1992}. Phương pháp này giải tối ưu các instance 100 khách hàng, tạo ra những bước tiến đáng kể tại thời điểm nghiên cứu được công bố.
+
+Sau này, Baldacci, Hadjiconstantinou và Mingozzi phát triển Branch-and-Cut dựa trên biểu diễn luồng mạng hai hàng hóa, qua đó tăng cường mô hình bằng các bất đẳng thức hợp lệ \cite{baldacci2004}. Fukasawa và cộng sự kết hợp cut separation với column generation trên cấu trúc q-route trong một khung Branch-Cut-and-Price \cite{fukasawa2006}. Bản mở rộng của công trình này công bố trên \textit{Mathematical Programming} năm 2006 báo cáo kết quả trên các instance CVRP đến 135 đỉnh; quy mô này phản ánh tiến bộ đáng kể của phương pháp chính xác ở thời điểm đó, nhưng không nên được diễn giải thành một ngưỡng khả năng áp dụng cố định cho mọi mô hình VRP.
+
+Ưu điểm của nhóm phương pháp chính xác là khả năng cung cấp nghiệm tối ưu hoặc cận để đánh giá chất lượng nghiệm. Hạn chế lớn nhất là chi phí tính toán và độ phức tạp triển khai khi quy mô bài toán hoặc số loại ràng buộc tăng.
+
+Đối với luận văn, phương pháp chính xác cung cấp nền tảng mô hình hóa và cách nhìn chặt chẽ về ràng buộc. Dữ liệu nghiên cứu gồm số lượng rất lớn (gần 01 triệu) các bản ghi tuyến nhỏ cần được xử lý lặp lại; thách thức triển khai vì vậy nghiêng về thông lượng (throughput) trên nhiều instance hơn là giải một CVRP chuẩn duy nhất. Luận văn lựa chọn phương pháp gần đúng nhằm phù hợp với phạm vi nghiên cứu và một pipeline thống nhất trên toàn dữ liệu. Lựa chọn này không được diễn giải như bằng chứng rằng MIP hoặc phương pháp chính xác chắc chắn chậm hơn trên từng tuyến nhỏ, do nghiên cứu chưa thực hiện so sánh với các bộ giải chính xác tương ứng. 
+
+\subsection{Heuristic và metaheuristic dựa trên tìm kiếm cục bộ}
+
+\paragraph{Heuristic xây dựng và tìm kiếm cục bộ.}
+
+Heuristic xây dựng nghiệm thông qua một chuỗi quyết định đơn giản và thường khai thác trực tiếp cấu trúc bài toán. Clarke và Wright đề xuất Savings Algorithm, bắt đầu từ phương án phục vụ riêng từng khách hàng rồi ghép các tuyến nếu phép ghép tạo ra mức tiết kiệm và vẫn thỏa điều kiện đã cho \cite{clarke1964}. Solomon phát triển các heuristic chèn cho VRPTW, trong đó vị trí chèn phải xét đồng thời chi phí tuyến và tính khả thi của lịch làm việc \cite{solomon1987}. Các phương pháp này nhanh, dễ diễn giải và thường được dùng để tạo nghiệm ban đầu.
+
+Lân cận gần  (Nearest Neighbor) là một thuật toán heuristic tham lam (greedy heuristic) điển hình. Thuật toán xây dựng nghiệm theo cách tuần tự, luôn chọn nút chưa được phục vụ gần nhất với vị trí hiện tại. Tuy nhiên, do mỗi quyết định chỉ tối ưu cục bộ, phương pháp này có thể tạo ra các đoạn kết nối kém hiệu quả ở giai đoạn cuối và không bảo đảm chất lượng của nghiệm trên phạm vi toàn cục. Phân tích kinh điển của Rosenkrantz, Stearns và Lewis cho thấy Nearest Neighbor không bảo đảm tối ưu đối với TSP \cite{rosenkrantz1977}.
+
+Local Search cải thiện một nghiệm bằng các phép biến đổi trong lân cận. Với bài toán tuyến, các toán tử thường gặp gồm đổi chỗ hai node, chuyển một node sang vị trí khác, đảo một đoạn, 2-opt hoặc 3-opt. Phép 2-opt loại hai cạnh rồi nối lại hai đoạn theo cách khác; 3-opt mở rộng bằng cách loại ba cạnh. Savelsbergh nghiên cứu k-interchange cho bài toán có time window và chú trọng giảm chi phí kiểm tra tính khả thi của một bước di chuyển \cite{savelsbergh1985}.
+
+Ưu điểm của các phương pháp heuristic kể trên là tốc độ, tính đơn giản và khả năng cung cấp đường cơ sở (baseline) rõ ràng. Nhược điểm của chúng là sự phụ thuộc vào nghiệm khởi tạo và có thể dừng tại cực trị địa phương. Trong luận văn, Nearest Neighbor được dùng làm đường cơ sở với một điều chỉnh quan trọng: chỉ các node trung gian lịch sử được sắp xếp lại, còn hub đầu và hub cuối được giữ nguyên. Phương pháp này không được phép chọn node thay thế theo vùng như GA, do đó hai phương pháp hoạt động trên hai không gian tìm kiếm khác nhau.
+
+\paragraph{Metaheuristic dựa trên quỹ đạo.}
+
+Metaheuristic là khung tìm kiếm tổng quát nhằm mục tiêu cân bằng giữa khai thác các vùng nghiệm tốt và khám phá những vùng nghiệm mới. Theo một hệ phân loại phổ biến dựa trên số lượng nghiệm được duy trì, có thể phân biệt nhóm tìm kiếm đơn nghiệm hoặc dựa trên quỹ đạo với nhóm dựa trên quần thể \cite{blum2003}. Nhóm dựa trên quỹ đạo mở rộng tư tưởng của tìm kiếm cục bộ (local search) bằng các cơ chế cho phép quá trình tìm kiếm thoát khỏi cực trị địa phương hoặc thay đổi có hệ thống cấu trúc lân cận.
+
+Osman nghiên cứu Simulated Annealing và Tabu Search cho VRP trên 17 bài toán benchmark và 9 bài toán sinh ngẫu nhiên, cho phép quá trình tìm kiếm không bị giới hạn ở các bước cải thiện tức thời \cite{osman1993}. Simulated Annealing có thể chấp nhận tạm thời nghiệm kém với xác suất phụ thuộc nhiệt độ, nhờ đó tăng khả năng thoát cực trị địa phương. Gendreau, Hertz và Laporte đề xuất TABUROUTE với thao tác di chuyển khách hàng giữa các tuyến; đáng chú ý, quá trình tìm kiếm có thể đi qua nghiệm không khả thi dưới kiểm soát \cite{gendreau1994}.
+
+Xu và Kelly kết hợp Tabu Search với network flow và penalty thích nghi cho vi phạm capacity của phương tiện \cite{xu1996}. Cách tiếp cận này đối lập trực tiếp với hệ số cố định của luận văn: penalty được thay đổi theo phản hồi của quá trình tìm kiếm. Trong khi đó, Taillard và cộng sự mô hình hóa soft time windows bằng cách cho phép trễ và cộng chi phí phạt vào hàm mục tiêu \cite{taillard1997}. Đây là nền tảng gần trong nhóm phương pháp dựa trên quỹ đạo (trajectory-based) cho cơ chế phạt thời gian (time penalty).
+
+Cần phân biệt ý nghĩa của ràng buộc giữa các nghiên cứu. Xu--Kelly xử lý sức chứa xe và Taillard xử lý độ trễ so với time window khách hàng; luận văn sử dụng đại lượng đại diện cho năng lực xử lý tại node và tổng thời gian ước lượng của một tuyến. Vì vậy, luận văn đang kế thừa cơ chế đưa mức vi phạm chuẩn hóa vào hàm đánh giá, không phải ở việc các bài toán sử dụng cùng một loại ràng buộc sức chứa hoặc ràng buộc thời gian.
+
+Bräysy sử dụng Variable Neighborhood Search cho VRPTW, thay đổi có hệ thống giữa nhiều cấu trúc lân cận và thử nghiệm trên các instance 100, 200, 400 khách hàng cùng hai bài toán thực tế \cite{braysy2003}. Ropke và Pisinger phát triển Adaptive Large Neighborhood Search trên hơn 350 instance, tối đa 500 yêu cầu vận chuyển; mức độ sử dụng các toán tử phá và tái tạo được cập nhật từ hiệu quả lịch sử \cite{ropke2006}. Các công trình này cho thấy chất lượng metaheuristic thường đến từ sự phối hợp giữa lân cận, cơ chế chấp nhận, phạt và chiến lược thích nghi.
+
+Trong luận văn, nhóm heuristic và trajectory-based metaheuristic cung cấp hai vai trò chính. Thứ nhất, Nearest Neighbor tạo một baseline đơn giản để đánh giá mức cải thiện của phương pháp tiến hóa. Thứ hai, các nghiên cứu về tìm kiếm cục bộ, nghiệm không khả thi và  cung cấp cơ sở để xem xét cách điều khiển quá trình tìm kiếm khi nghiệm chịu nhiều tín hiệu đánh giá khác nhau.
+
+\subsection{Metaheuristic dựa trên quần thể và tính toán tiến hóa}
+
+Nhóm phương pháp dựa trên quần thể duy trì đồng thời nhiều nghiệm ứng viên. Ant Colony Optimization và Particle Swarm Optimization thuộc các phương pháp tính toán dựa trên quần thể (population-based metaheuristics) nhưng không phải thuật toán tiến hóa theo nghĩa hẹp của Genetic Algorithm. Tính toán tiến hóa là một nhánh trong nhóm dựa trên quần thể; trong đó luận văn sử dụng GA làm phương pháp cụ thể hóa \cite{blum2003,eiben2015}. Sự phân biệt này cần thiết để tránh đồng nhất mọi phương pháp quần thể với evolutionary algorithm.
+
+Ant Colony Optimization (ACO) xây dựng nghiệm dựa trên dấu vết pheromone và thông tin heuristic. Gambardella, Taillard và Agazzi sử dụng hai đàn kiến phối hợp trên 56 bộ dữ liệu Solomon, mỗi bộ gồm 100 khách hàng: một đàn tập trung giảm số lượng phương tiện sử dụng, trong khi đàn còn lại hướng đến giảm thời gian di chuyển \cite{gambardella1999}. Trong phương pháp này, các ràng buộc về sức chứa (capacity) và cửa sổ thời gian (time window) chủ yếu được duy trì thông qua quá trình xây dựng nghiệm khả thi. Cách tiếp cận này khác với luận văn, nơi các đại lượng Capacity và Time được đưa vào hàm đánh giá dưới dạng các thành phần phạt (penalty terms) thay vì được áp đặt như các ràng buộc khả thi ngay từ đầu.
+
+Particle Swarm Optimization vốn hoạt động trong không gian liên tục; khi áp dụng cho CVRP, cần biểu diễn và giải để ánh xạ vị trí hạt sang tập tuyến. Ai và Kachitvichyanukul so sánh hai cách biểu diễn và giải mã, cho thấy tầng biểu diễn có thể ảnh hưởng đáng kể đến hiệu quả của PSO trên bài toán rời rạc \cite{ai2009}. Kết quả này nhấn mạnh rằng hiệu quả của một phương pháp quần thể không chỉ phụ thuộc cơ chế cập nhật mà còn phụ thuộc cách biểu diễn và chuyển đổi nghiệm sang cấu trúc tuyến hợp lệ.
+
+Trong hướng nghiên cứu tiến hóa, Prins đề xuất một evolutionary algorithm cho CVRP sử dụng giant tour không chứa dấu phân tách chuyến, sau đó áp dụng thủ tục Split và local search \cite{prins2004}. Decoder tạo tập tuyến từ hoán vị và xử lý capacity theo cấu trúc Split; công trình cho thấy hiệu quả của EA phụ thuộc không chỉ vào lai ghép và đột biến mà còn vào biểu diễn, giải mã và quá trình cải thiện cục bộ.
+
+Nagata, Bräysy và Dullaert phát triển memetic algorithm sử dụng Edge Assembly Crossover cho VRPTW; cá thể con có thể tạm thời vi phạm capacity hoặc time window, còn hàm phạt kết hợp với tìm kiếm cục bộ hướng quá trình tìm kiếm về miền khả thi \cite{nagata2010}. Thuật toán được so sánh trên 356 instance Solomon và Gehring--Homberger, đồng thời cải thiện nhiều nghiệm tốt nhất đã biết tại thời điểm công bố. Công trình có liên hệ trực tiếp với luận văn về việc phối hợp evolutionary search, phạt và tìm kiếm cục bộ. Tuy nhiên, cơ chế sửa chữa trong luận văn chỉ điều chỉnh gene theo tập ứng viên và cấu trúc nghiệm; các vi phạm proxy vẫn được giữ lại để chịu giá trị phjat tương ứng trong hàm mục tiêu.
+
+Vidal và cộng sự đề xuất Hybrid Genetic Algorithm cho các bài toán Multi-Depot VRP và Periodic VRP, kết hợp khả năng khám phá của quần thể với cơ chế cải thiện lân cận và quản lý đa dạng \cite{vidal2012}. Phiên bản mã nguồn mở HGS-CVRP tiếp tục phát triển hướng tiếp cận này thông qua việc duy trì đồng thời các quần thể khả thi và không khả thi, sử dụng cơ chế phạt thích nghi, tìm kiếm cục bộ và vùng lân cận SWAP* \cite{vidal2022}. Xu hướng này cho thấy các bộ giải tiến hóa hiện đại cho bài toán định tuyến thường được xây dựng dưới dạng các phương pháp lai, trong đó hiệu quả không chỉ đến từ các toán tử lai ghép và đột biến mà còn từ cách biểu diễn nghiệm, chiến lược tìm kiếm cục bộ, cơ chế quản lý đa dạng quần thể và phương pháp xử lý ràng buộc.
+
+Các công trình trên có ý nghĩa trực tiếp đối với định hướng của luận văn. Chúng cho thấy tính toán tiến hóa cung cấp một khung linh hoạt để biểu diễn nghiệm tuyến, duy trì nhiều phương án ứng viên và kết hợp các cơ chế xử lý ràng buộc khác nhau. Đồng thời, tổng quan tài liệu cho thấy hiệu quả của các thuật toán tiến hóa chịu ảnh hưởng đáng kể bởi cách biểu diễn nhiễm sắc thể cũng như thiết kế các toán tử tìm kiếm phù hợp với đặc điểm cấu trúc của bài toán.
+
+Phương pháp đề xuất trong luận văn có cấu trúc đơn giản hơn so với các phương pháp lai phức tạp như Memetic Algorithm hay Hybrid Genetic Search (HGS). Nhiễm sắc thể được biểu diễn trực tiếp bằng chuỗi các nút trung gian, trong đó gene tại mỗi vị trí phải thuộc tập ứng viên tương ứng của vùng. Thuật toán di truyền sử dụng cơ chế chọn lọc giao đấu (tournament selection), các toán tử lai ghép theo gene, đột biến thay thế hoặc hoán đổi, chiến lược elitism và thủ tục sửa chữa nghiệm. Hàm đánh giá kết hợp chi phí khoảng cách với các hệ số phạt về capacity và time được xây dựng từ dữ liệu thực nghiệm. Thiết kế này ưu tiên tính đơn giản, khả năng diễn giải và hiệu quả khi thực hiện lặp lại trên nhiều tuyến, thay vì hướng tới vai trò của một bộ giải VRP tiên tiến nhất hiện nay.
+
+\subsection{Khả năng mở rộng và các hướng tiếp cận bổ sung}
+
+\paragraph{Khả năng mở rộng trong tối ưu tuyến.}
+Ở quy mô lớn, chi phí đánh giá neighborhood và cấu trúc dữ liệu có thể trở thành nút thắt quan trọng. Toth và Vigo đề xuất Granular Tabu Search, trong đó quá trình tìm kiếm chỉ xem xét một tập con các cạnh hoặc phép di chuyển có triển vọng thay vì đánh giá toàn bộ vùng lân cận (neighborhood) \cite{toth2003}. Đối với luận văn này, giá trị tham khảo chính của hướng tiếp cận trên nằm ở tư tưởng thu hẹp tập phương án cần đánh giá nhằm giảm chi phí tính toán, thay vì việc áp dụng trực tiếp thuật toán Tabu Search.
+
+Accorsi và Vigo phát triển FILO (Fast Iterated Local Search for Large-Scale VRP), kết hợp Iterated Local Search với vùng lân cận được giới hạn, các kỹ thuật tăng tốc đánh giá nghiệm và cơ chế Selective Vertex Caching. Phương pháp được kiểm chứng trên các bộ dữ liệu có quy mô lên tới 30.000 khách hàng \cite{accorsi2021}. FILO2 tiếp tục cải tiến hướng tiếp cận này bằng cách loại bỏ những thao tác trở thành nút thắt hiệu năng ở quy mô rất lớn, đồng thời được đánh giá trên các bộ dữ liệu từ 20.000 đến một triệu khách hàng \cite{accorsi2024}.
+
+Tuy cùng liên quan đến khả năng mở rộng nhưng FILO/FILO2 và luận văn này hướng tới hai dạng quy mô khác nhau. FILO/FILO2 tập trung vào các instance đơn lẻ có kích thước rất lớn, trong khi luận văn xử lý số lượng lớn instance với kích thước mỗi instance tương đối nhỏ. Vì vậy, mục tiêu chính của luận văn là tối ưu thông lượng xử lý trên nhiều lần thực thi thay vì tối đa hóa khả năng giải một instance khổng lồ. Tuy nhiên, các nguyên tắc như tiền tính toán, giới hạn tập ứng viên, tái sử dụng thống kê và giảm các phép đánh giá dư thừa vẫn để lại những bài học có tính kế thừa từ các nghiên cứu này.
+
+\paragraph{Học sâu và học tăng cường trong tối ưu tuyến.}
+
+Một hướng nghiên cứu bổ sung là học trực tiếp chính sách xây dựng nghiệm thay vì thiết kế toàn bộ quy tắc tìm kiếm thủ công. Pointer Network do Vinyals, Fortunato và Jaitly đề xuất sử dụng cơ chế chú ý (attention) để trực tiếp trỏ tới các phần tử đầu vào thay vì dự đoán từ một từ điển đầu ra cố định, nhờ đó có thể tạo ra các chuỗi đầu ra có độ dài thay đổi theo từng instance \cite{vinyals2015}. Mô hình gốc được huấn luyện có giám sát và cần các chuỗi đích do bộ giải tạo ra; kiến trúc này đặt nền tảng cho Phương pháp xây dựng nghiệm bằng mạng nơ-ron (neural construction) trong các bài toán tổ hợp. Bello và cộng sự sau đó đề xuất sử dụng phương pháp độ dốc chính sách (policy gradient) để tối ưu trực tiếp độ dài hành trình (tour length), qua đó loại bỏ yêu cầu phải có nghiệm tối ưu làm dữ liệu gán nhãn cho mọi instance \cite{bello2016}.
+
+Công trình của Bello và cộng sự thực nghiệm hướng tiếp cận này trên TSP đến 100 node. Nazari và cộng sự mở rộng bài toán sang VRP với các quy mô 10, 20, 50 và 100 nút. Trạng thái của môi trường được cập nhật động để phản ánh nhu cầu chưa được phục vụ, còn cơ chế che dấu hành động (action masking) được sử dụng để loại bỏ ngay từ đầu các quyết định không thỏa mãn ràng buộc \cite{nazari2018}. Cách tiếp cận này tương ứng với cơ chế xử lý ràng buộc cứng. Ngược lại, luận văn áp dụng cơ chế xử lý ràng buộc mềm, trong đó các vi phạm về sức chứa và thời gian không bị loại bỏ ngay mà được phản ánh thông qua các thành phần phạt trong hàm mục tiêu.
+
+Kool, van Hoof và Welling sử dụng kiến trúc attention cùng REINFORCE với hợp với mức cơ sở cuốn chiếu tham lam (greedy rollout baseline) cho nhiều bài toán định tuyến, trong đó có TSP và CVRP đến 100 nodes \cite{kool2019}. POMO của Kwon và cộng sự khai thác nhiều điểm khởi đầu tương đương trên các instance CVRP 20, 50 và 100 node để tạo nhiều quỹ đạo(trajectory) và giảm phương sai huấn luyện \cite{kwon2020}. Nhiều quỹ đạo của POMO không đồng nghĩa với quần thể tiến hóa, vì chúng không được cập nhật bằng chọn lọc, lai ghép và đột biến như GA.
+
+Ưu điểm tiềm năng của neural construction là thời gian suy luận nhanh sau huấn luyện và khả năng học heuristic từ phân bố dữ liệu. Tuy nhiên, phương pháp này cũng tồn tại nhiều hạn chế bao gồm chi phí huấn luyện, yêu cầu dữ liệu, khả năng suy giảm khi phân bố hoặc kích thước kiểm thử khác dữ liệu huấn luyện, và khó tích hợp những quy tắc nghiệp vụ thường xuyên thay đổi \cite{nazari2018}. Luận văn không lựa chọn hướng này vì mục tiêu là tối ưu trực tiếp từng tuyến mà không cần giai đoạn huấn luyện chính sách. Học sâu và học tăng cường vẫn là hướng mở rộng tiềm năng khi có dữ liệu ổn định cùng giao thức đánh giá ngoài phân bố phù hợp.
+
+Nhìn chung, các nghiên cứu về khả năng mở rộng và các phương pháp dựa trên học máy cho thấy hai hướng phát triển khác nhau của tối ưu tuyến: một hướng tập trung vào giảm chi phí tìm kiếm và khai thác cấu trúc bài toán, trong khi hướng còn lại học trực tiếp chính sách sinh nghiệm từ dữ liệu. Đối với luận văn, các công trình này chủ yếu đóng vai trò tham chiếu để đánh giá khả năng mở rộng của pipeline và xác định các hướng phát triển sau nghiên cứu, thay vì là nền tảng trực tiếp của thuật toán được triển khai.
+
+\subsection{Tổng hợp khoảng trống nghiên cứu}
+
+Tổng quan tài liệu cho thấy các nhóm phương pháp tiếp cận bài toán định tuyến từ những góc độ khác nhau. Các phương pháp tối ưu chính xác cung cấp mô hình toán học chặt chẽ, khả năng xác định nghiệm tối ưu hoặc cận, đồng thời tạo nền tảng cho việc biểu diễn các ràng buộc phức tạp \cite{kolen1987,desrochers1992,baldacci2004,fukasawa2006}. Tuy nhiên, chi phí tính toán và độ phức tạp triển khai có thể tăng đáng kể khi kích thước bài toán hoặc số lượng ràng buộc tăng. Trong phạm vi luận văn, nhóm phương pháp này chủ yếu cung cấp nền tảng mô hình hóa và cách nhìn về tính khả thi, thay vì được lựa chọn làm phương pháp giải chính cho quy trình phải xử lý lặp lại trên số lượng lớn bản ghi tuyến.
+
+Các heuristic cổ điển và phương pháp tìm kiếm cục bộ ưu tiên tốc độ, tính đơn giản và khả năng diễn giải. Savings Algorithm, insertion heuristic và các toán tử local search cho thấy hiệu quả của việc khai thác trực tiếp cấu trúc bài toán để nhanh chóng xây dựng hoặc cải thiện nghiệm \cite{clarke1964,savelsbergh1985,solomon1987}. Trong nghiên cứu này, Nearest Neighbor được sử dụng làm phương pháp cơ sở vì có cơ chế rõ ràng và chi phí thấp. Tuy nhiên, các quyết định mang tính cục bộ và sự phụ thuộc vào nghiệm khởi tạo hạn chế khả năng khám phá những cấu hình tuyến khác biệt đáng kể so với nghiệm ban đầu.
+
+Các metaheuristic dựa trên quỹ đạo mở rộng local search bằng những cơ chế giúp quá trình tìm kiếm thoát khỏi cực trị địa phương hoặc chấp nhận có kiểm soát các nghiệm kém và nghiệm không khả thi. Simulated Annealing, Tabu Search, Variable Neighborhood Search và Adaptive Large Neighborhood Search cho thấy chất lượng tìm kiếm không chỉ phụ thuộc vào neighborhood mà còn liên quan đến tiêu chí chấp nhận, penalty và cơ chế thích nghi \cite{osman1993,gendreau1994,xu1996,taillard1997,braysy2003,ropke2006}. Đặc biệt, các công trình của Xu và Kelly, Taillard và cộng sự cung cấp tiền lệ cho việc đưa mức vi phạm vào hàm đánh giá thay vì luôn loại bỏ nghiệm ngay khi phát sinh vi phạm. Tuy nhiên, capacity và time trong các nghiên cứu này tương ứng với sức chứa phương tiện hoặc time window khách hàng, không đồng nhất với các proxy vận hành được sử dụng trong luận văn.
+
+Trong nhóm các phương pháp dựa trên quần thể, các nghiên cứu cho thấy hiệu quả của phương pháp không chỉ đến từ việc duy trì nhiều nghiệm cùng lúc mà còn phụ thuộc mạnh vào biểu diễn, decoder, toán tử tìm kiếm và cơ chế xử lý ràng buộc. Các nghiên cứu về ACO và PSO minh họa những cách tiếp cận quần thể khác nhau \cite{gambardella1999,ai2009}, trong khi các phương pháp tiến hóa của Prins, Nagata và cộng sự, cùng Hybrid Genetic Search của Vidal và cộng sự cho thấy vai trò của biểu diễn nghiệm, local search, diversity management và penalty trong các bộ giải định tuyến hiện đại \cite{prins2004,nagata2010,vidal2012,vidal2022}. Đây là nhóm có liên hệ trực tiếp nhất với luận văn vì Genetic Algorithm được lựa chọn làm khung tìm kiếm chính. Tuy nhiên, luận văn không hướng tới xây dựng một bộ giải CVRP tốt nhất ; trọng tâm nằm ở việc điều chỉnh representation, tập ứng viên, toán tử và hàm đánh giá cho cấu trúc tuyến middle-mile trong dữ liệu nghiên cứu.
+
+Các nghiên cứu về khả năng mở rộng bổ sung một góc nhìn khác về hiệu quả triển khai. Granular Tabu Search, FILO và FILO2 cho thấy việc giới hạn neighborhood, tiền tính toán và giảm số phép đánh giá có thể đóng vai trò quan trọng khi quy mô bài toán tăng \cite{toth2003,accorsi2021,accorsi2024}. Tuy nhiên, dạng quy mô của các nghiên cứu này chủ yếu là một instance có rất nhiều khách hàng, trong khi dữ liệu của luận văn gồm số lượng lớn các instance nhỏ. Vì vậy, thách thức chính trong nghiên cứu hiện tại nằm ở thông lượng (throughput) trên toàn bộ tập dữ liệu, khả năng tái sử dụng lookup và thống kê, cũng như giới hạn không gian ứng viên cho từng tuyến.
+
+Một hướng khác là sử dụng học sâu và học tăng cường để học trực tiếp chính sách sinh nghiệm. Pointer Network, policy-gradient routing, attention model và POMO cho thấy khả năng học heuristic từ phân bố dữ liệu và đạt thời gian suy luận thấp sau khi hoàn tất huấn luyện \cite{vinyals2015,bello2016,nazari2018,kool2019,kwon2020}. Đổi lại, các phương pháp này yêu cầu giai đoạn huấn luyện, phụ thuộc vào phân bố dữ liệu và đặt ra thêm vấn đề về khả năng tổng quát hóa khi dữ liệu kiểm thử khác với dữ liệu huấn luyện. Do mục tiêu của luận văn là tối ưu trực tiếp từng tuyến trong một pipeline có thể giải thích được mà không cần huấn luyện chính sách, nhóm phương pháp này được xem là hướng đối chiếu và mở rộng trong tương lai.
+
+Từ các nhóm nghiên cứu trên, có thể thấy khoảng trống mà luận văn hướng tới không phải là sự thiếu hụt thuật toán giải VRP hoặc phương pháp tối ưu tuyến nói chung mà nằm ở việc xây dựng và kiểm chứng một quy trình phù hợp với cấu trúc dữ liệu middle-mile cụ thể của nghiên cứu: mỗi bài toán có hai hub đầu cuối cố định; các node trung gian có thể được thay thế từ tập ứng viên theo vùng; khoảng cách là thành phần mục tiêu chính; trong khi năng lực xử lý và thời gian chỉ được quan sát gián tiếp thông qua các proxy xây dựng từ dữ liệu lịch sử. Đồng thời, hệ thống phải xử lý số lượng lớn các tuyến có kích thước nhỏ, khiến yêu cầu về thông lượng và tính nhất quán của pipeline trở nên quan trọng.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter2/2_2_2_gap_research.png}
+    \caption{Sơ đồ tổng hợp khoảng trống nghiên cứu và tính kế thừa của luận văn}
+    \label{fig:my_image}
+\end{figure}
+
+Trên cơ sở đó, luận văn lựa chọn Genetic Algorithm như một khung tính toán tiến hóa cho phép duy trì và khám phá đồng thời nhiều cấu trúc tuyến. Nhiễm sắc thể (chromosome) được thiết kế để biểu diễn trực tiếp chuỗi node trung gian, tập ứng viên theo vùng giới hạn miền giá trị của từng gene, trong khi các toán tử lai ghép, đột biến và repair duy trì cấu trúc nghiệm hợp lệ. Các tín hiệu về năng lực xử lý và thời gian được đưa vào hàm đánh giá dưới dạng penalty mềm thay vì được diễn giải như các ràng buộc vận hành tuyệt đối. Cách tiếp cận này nhằm đánh giá khả năng áp dụng tính toán tiến hóa vào tái cấu trúc tuyến middle-mile trong bối cảnh dữ liệu thực tế của thương mại điện tử, chứ không nhằm khẳng định tổ hợp quyết định này chưa từng xuất hiện trong toàn bộ tài liệu khoa học.
+
+\section{Cơ sở lý thuyết}
+
+\subsection{Lý thuyết đồ thị và biểu diễn tuyến}
+
+Một đồ thị được ký hiệu là $G=(V,E)$, trong đó $V$ là tập đỉnh và $E$ là tập cạnh. Trong bài toán logistics, mỗi đỉnh tương ứng với một node logistics; cạnh biểu diễn một liên kết di chuyển có thể được gán trọng số như khoảng cách, thời gian hoặc chi phí \cite{diestel2017}.
+
+Một đường đi từ $v_0$ đến $v_k$ là dãy đỉnh $(v_0,v_1,\ldots,v_k)$ sao cho mỗi cặp đỉnh liên tiếp có liên kết. Nếu $d(v_i,v_j)$ là trọng số khoảng cách giữa hai đỉnh, tổng độ dài của đường đi $r$ được xác định bởi:
+
+\begin{equation}
+    D(r)=\sum_{i=0}^{k-1} d(v_i,v_{i+1}).
+    \label{eq:route-distance-graph}
+\end{equation}
+
+Trong luận văn này, mạng đường bộ không được cung cấp dưới dạng tập cạnh tường minh. Khi hai node có tọa độ hợp lệ, khoảng cách giữa chúng được tính bằng công thức Haversine, tương đương với việc sử dụng một đồ thị đầy đủ ngầm định. Tập ứng viên theo vùng giới hạn giá trị node có thể nhận, nhưng không phải là ma trận xác nhận lane vận chuyển giữa mọi cặp node.
+
+Một tuyến lịch sử được biểu diễn bởi:
+
+\begin{equation}
+    r^{H}=\left(v_s,v_1,v_2,\ldots,v_m,v_t\right),
+    \label{eq:historical-route-chapter2}
+\end{equation}
+
+trong đó $v_s$ là hub đầu, $v_t$ là hub cuối và $v_1,\ldots,v_m$ là các node trung gian. Nhiễm sắc thể của GA chỉ lưu dãy node trung gian $(x_1,\ldots,x_m)$. Hàm dựng tuyến ghép lại hai đầu mút để tạo:
+
+\begin{equation}
+    r=\left(v_s,x_1,x_2,\ldots,x_m,v_t\right).
+    \label{eq:reconfigured-route-chapter2}
+\end{equation}
+
+Cách biểu diễn này bảo đảm hai hub không bị thay đổi trực tiếp bởi phép lai ghép hoặc đột biến.
+
+
+\subsection{Bài toán TSP và VRP}
+
+Bài toán Traveling Salesman Problem (TSP) yêu cầu tìm ra một chu trình có tổng chi phí nhỏ nhất, đáp ứng điều kiện đi qua mỗi thành phố đúng một lần và quay về điểm xuất phát. Với biến nhị phân $x_{ij}$ cho biết cạnh $(i,j)$ có thuộc hành trình hay không, hàm mục tiêu có thể viết dưới dạng:
+
+\begin{equation}
+    \min \sum_{i}\sum_{j} c_{ij}x_{ij},
+    \label{eq:tsp-objective}
+\end{equation}
+
+kèm các ràng buộc bậc và ràng buộc loại bỏ chu trình con. TSP giả định tập điểm cần thăm là cố định và nghiệm là một chu trình \cite{lawler1985}. 
+Vehicle Routing Problem (VRP) mở rộng quyết định sang một tập tuyến của nhiều phương tiện. Mỗi khách hàng phải được phục vụ theo yêu cầu; các tuyến thường bắt đầu và kết thúc tại depot; tổng chi phí của toàn bộ đội xe được tối thiểu hóa. Tùy biến thể, mô hình có thể bổ sung sức chứa phương tiện, time window, nhiều depot, pickup--delivery hoặc chu kỳ phục vụ \cite{dantzig1959,laporte2009}.
+
+Bài toán của luận văn không hoàn toàn đồng nhất với TSP hoặc VRP cổ điển vì các lý do sau:
+
+\begin{itemize}
+    \item Nghiệm là một đường đi mở từ hub đầu đến hub cuối; không có cạnh quay lại điểm xuất phát.
+
+    \item Hai đầu mút được quy định bởi bản ghi lịch sử và không phải biến quyết định.
+
+    \item Tập node trung gian không hoàn toàn cố định; tại mỗi vị trí, thuật toán có thể chọn node khác trong tập ứng viên cùng vùng.
+
+    \item Luận văn tối ưu từng tuyến lịch sử và không thực hiện phân công khách hàng cho nhiều phương tiện.
+
+    \item Capacity và thời gian được đưa vào dưới dạng proxy và penalty ràng buộc mềm, không phải sức chứa xe hoặc cửa sổ thời gian (time window) chính thức của VRP.
+\end{itemize}
+
+TSP và VRP do đó được sử dụng làm nền tảng lý thuyết về tối ưu tuyến và nguồn tham khảo cho các phương pháp giải. Tên gọi chính xác hơn đối với bài toán thực nghiệm là tái cấu trúc tuyến middle-mile thông qua lựa chọn các node logistics trung gian.
+
+
+\subsection{Khoảng cách địa lý Haversine}
+
+Cho hai điểm có vĩ độ và kinh độ theo radian lần lượt là $(\varphi_1,\lambda_1)$ và $(\varphi_2,\lambda_2)$. Đặt:
+
+\begin{equation}
+    \Delta\varphi=\varphi_2-\varphi_1,
+    \qquad
+    \Delta\lambda=\lambda_2-\lambda_1.
+    \label{eq:haversine-delta}
+\end{equation}
+
+Thành phần trung gian của công thức Haversine được xác định bởi:
+
+\begin{equation}
+    a=
+    \sin^2\left(\frac{\Delta\varphi}{2}\right)
+    +\cos(\varphi_1)\cos(\varphi_2)
+    \sin^2\left(\frac{\Delta\lambda}{2}\right).
+    \label{eq:haversine-a}
+\end{equation}
+
+Khoảng cách cung lớn giữa hai điểm được tính như sau:
+
+\begin{equation}
+    d=2R\operatorname{atan2}\left(\sqrt{a},\sqrt{1-a}\right),
+    \label{eq:haversine-distance}
+\end{equation}
+
+trong đó $R=6\,371$ km là bán kính Trái Đất được sử dụng trong mã nguồn. Tổng khoảng cách tuyến bằng tổng Haversine của các cặp node liên tiếp theo Phương trình~\eqref{eq:route-distance-graph} \cite{sinnott1984}.
+
+Phương pháp này có ưu điểm là chỉ cần tọa độ, tính toán nhanh và tạo một thước đo nhất quán trên toàn dữ liệu. Tuy nhiên, nó cũng mang những hạn chế là không phản ánh khoảng cách đường bộ. Bởi vì công thức không phản ánh sông ngòi, đường cấm, tốc độ, tắc nghẽn, phí đường hoặc giới hạn phương tiện. Vì vậy, Haversine phù hợp cho so sánh thuật toán ở giai đoạn nghiên cứu; trước khi hỗ trợ điều phối thực tế, cần thay bằng ma trận khoảng cách hoặc thời gian đường bộ.
+
+
+\subsection{Phương pháp Lân cận gần}
+
+Lân cận gần hay Nearest Neighbor là một dạng heuristic tham lam. Từ node hiện tại, thuật toán chọn node chưa thăm có khoảng cách với node hiện tại nhỏ nhất làm node kế tiếp. Trong biến thể của luận văn, hub đầu và hub cuối được giữ cố định; thuật toán chỉ sắp xếp lại các node trung gian đã xuất hiện trong tuyến lịch sử.
+
+\begin{algorithm}[htbp]
+    \caption{Nearest Neighbor với hub đầu--cuối cố định}
+    \label{algo:fixed-end-nearest-neighbor}
+    \begin{algorithmic}[1]
+        \Require Tuyến $r=(v_s,v_1,\ldots,v_m,v_t)$ và tọa độ các node
+        \Ensure Tuyến đề xuất $r^{NN}$
+        \State $current \gets v_s$
+        \State $remaining \gets [v_1,\ldots,v_m]$ \Comment{danh sách các node trung gian}
+        \State $r^{NN} \gets [v_s]$
+        \While{$remaining \neq \varnothing$}
+            \State $next \gets \arg\min_{v\in remaining} d(current,v)$
+            \State Thêm $next$ vào cuối $r^{NN}$
+            \State Loại $next$ khỏi $remaining$
+            \State $current \gets next$
+        \EndWhile
+        \State Thêm $v_t$ vào cuối $r^{NN}$
+        \State \Return $r^{NN}$
+    \end{algorithmic}
+\end{algorithm}
+
+Với $m$ node trung gian và cách cài đặt tìm tuyến tính, số phép so sánh xấp xỉ $m+(m-1)+\cdots+1$. Độ phức tạp thời gian là $O(m^2)$ và bộ nhớ bổ sung là $O(m)$. Nearest Neighbor nhanh, không cần hiệu chỉnh tham số và dễ tái lập. Tuy nhiên, thuật toán không xét tác động dài hạn của lựa chọn hiện tại, không cho phép thay node và không bảo đảm tìm được tuyến tối ưu \cite{rosenkrantz1977}.
+
+\subsection{Thuật toán di truyền trong tính toán tiến hóa}
+
+Trong hệ phân loại metaheuristic, các phương pháp có thể được chia thành nhóm tìm kiếm đơn nghiệm và nhóm dựa trên quần thể. Tính toán tiến hóa (Evolutionary Computation -- EC) thuộc nhóm dựa trên quần thể và bao gồm nhiều họ phương pháp như Genetic Algorithm, Evolution Strategies, Evolutionary Programming và Genetic Programming \cite{eiben2015}. Thuật toán di truyền (Genetic Algorithm -- GA) là phương pháp được lựa chọn để hiện thực hóa hướng tính toán tiến hóa trong luận văn; hai thuật ngữ này không được sử dụng như những từ đồng nghĩa. Công trình của Holland là một trong những tài liệu nền tảng cho sự hình thành và phát triển của thuật toán di truyền \cite{holland1992}.
+
+Một GA tổng quát duy trì quần thể cá thể, đánh giá chất lượng từng cá thể, chọn cha mẹ, tạo offspring bằng lai ghép và đột biến, sau đó hình thành thế hệ kế tiếp. Cơ chế quần thể cho phép khảo sát đồng thời nhiều vùng của không gian nghiệm. GA không bảo đảm tìm tối ưu toàn cục trong ngân sách hữu hạn, nhưng phù hợp với không gian rời rạc và hàm đánh giá không yêu cầu đạo hàm.
+
+\begin{algorithm}[htbp]
+    \caption{Khung thuật toán di truyền sử dụng trong luận văn}
+    \label{algo:genetic-algorithm-framework}
+    \begin{algorithmic}[1]
+        \Require Hub đầu $v_s$, hub cuối $v_t$, các tập ứng viên $C_1,\ldots,C_m$
+        \Ensure Tuyến có giá trị hàm đánh giá nhỏ nhất tìm được
+        \State Khởi tạo quần thể $P$
+        \State $best \gets \varnothing$
+        \For{$g=1$ đến số thế hệ tối đa}
+            \State Đánh giá mọi cá thể trong $P$
+            \State Cập nhật $best$
+            \State Sao chép các cá thể elite sang $P_{new}$
+            \While{$|P_{new}|$ nhỏ hơn kích thước quần thể}
+                \State Chọn hai cha mẹ bằng tournament selection
+                \State Lai ghép hai cha mẹ theo xác suất crossover
+                \State Đột biến offspring theo xác suất mutation
+                \State Repair offspring theo tập ứng viên từng vị trí
+                \State Thêm offspring vào $P_{new}$
+            \EndWhile
+            \State $P \gets P_{new}$
+        \EndFor
+        \State \Return Tuyến đầy đủ được dựng từ $best$, $v_s$ và $v_t$
+    \end{algorithmic}
+\end{algorithm}
+
+
+\subsubsection{Biểu diễn nhiễm sắc thể}
+
+Với tuyến có $m$ vị trí trung gian, một cá thể được biểu diễn bởi:
+
+\begin{equation}
+    \mathbf{x}=(x_1,x_2,\ldots,x_m),
+    \qquad x_i\in C_i,
+    \label{eq:chromosome-representation}
+\end{equation}
+
+trong đó $C_i$ là tập ứng viên tại vị trí $i$, được xây dựng từ các node có cùng vùng với node lịch sử ở vị trí tương ứng. Hub đầu và hub cuối không nằm trong nhiễm sắc thể và bị loại khỏi tập ứng viên. Biểu diễn theo vị trí cho phép mã hóa trực tiếp quy tắc vùng, nhưng một phép hoán đổi có thể đưa gene sang vị trí mà gene đó không còn hợp lệ; vì vậy cần repair.
+
+
+\subsubsection{Khởi tạo quần thể}
+
+Mỗi cá thể ban đầu được tạo bằng cách lấy ngẫu nhiên một node từ từng tập $C_i$. Thuật toán ưu tiên node chưa xuất hiện trong cá thể để giảm trùng lặp; nếu không còn lựa chọn chưa sử dụng, một node hợp lệ vẫn được lấy từ tập ứng viên. Khởi tạo ngẫu nhiên tạo đa dạng ngay từ ban đầu và không phụ thuộc tuyến lịch sử như một nghiệm duy nhất. Hạn chế ở đây là chưa khai thác các nghiệm tốt từ Historical hoặc Nearest Neighbor; việc seed quần thể bằng heuristic là một hướng cải tiến.
+
+
+\subsubsection{Hàm thích nghi}
+
+Trong mã nguồn, thuật ngữ \textit{fitness} được sử dụng cho một hàm cần cực tiểu hóa; giá trị nhỏ hơn tương ứng với cá thể tốt hơn. Hàm đánh giá tổng quát có dạng:
+
+\begin{equation}
+    F(r)=D(r)+\lambda_C P_C(r)+\lambda_T P_T(r),
+    \label{eq:penalized-fitness-chapter2}
+\end{equation}
+
+trong đó $D(r)$ là tổng khoảng cách, $P_C(r)$ là capacity penalty, $P_T(r)$ là time penalty, còn $\lambda_C$ và $\lambda_T$ là các hệ số trọng số. Khi hai hệ số bằng 0, GA chỉ tối ưu khoảng cách. Khi các hệ số dương, thuật toán cân bằng khoảng cách với các chỉ báo vận hành đại diện. Giá trị hệ số cụ thể thuộc thiết kế thực nghiệm và được trình bày ở chương phương pháp/thực nghiệm.
+
+
+\subsubsection{Phép chọn}
+
+Chọn lọc giao đấu (tournament selection) lấy ngẫu nhiên $k$ cá thể trong quần thể và chọn cá thể có giá trị hàm đánh giá nhỏ nhất làm cha hoặc mẹ. Phương pháp có chi phí thấp, không cần chuyển fitness thành xác suất dương và cho phép điều chỉnh áp lực chọn lọc thông qua $k$. Nếu tournament quá lớn, quần thể có thể nhanh mất đa dạng; nếu quá nhỏ, áp lực cải thiện có thể yếu.
+
+
+\subsubsection{Lai ghép}
+
+Thuật toán sử dụng uniform crossover theo gene. Tại mỗi vị trí $i$, gene của offspring được lấy từ một trong hai cha mẹ với xác suất ngang nhau. Với hai cha mẹ $\mathbf{p}^{(1)}$ và $\mathbf{p}^{(2)}$, gene con có dạng:
+
+\begin{equation}
+    x_i=
+    \begin{cases}
+        p_i^{(1)}, & \text{với xác suất } 0.5,\\
+        p_i^{(2)}, & \text{với xác suất } 0.5.
+    \end{cases}
+    \label{eq:uniform-crossover}
+\end{equation}
+
+Cơ chế này giúp bảo tồn các lựa chọn node tốt tại từng vị trí, nhưng không duy trì trực tiếp cấu trúc cạnh như các phép lai ghép chuyên biệt cho bài toán định tuyến. Do đó, cá thể con (offspring) có thể xuất hiện các node trùng lặp và cần phải trải qua bước hiệu chỉnh (repair).
+
+
+\subsubsection{Đột biến}
+
+Thuật toán sử dụng hai dạng đột biến: đột biến thay thế (\textit{replace}) và đột biến hoán đổi (\textit{swap}). Đột biến \textit{replace} chọn một vị trí và thay gene hiện tại bằng một node khác trong tập ứng viên của vị trí đó. Trong khi đó, đột biến \textit{swap} chọn hai vị trí bất kỳ và hoán đổi vị trí gene cho nhau. Nếu \textit{replace} giúp khám phá các node ứng viên mới thì \textit{swap} tập trung thay đổi cấu trúc thứ tự của tuyến. Do phép hoán đổi có thể đưa gene sang vị trí mà nó không còn thuộc tập ứng viên hợp lệ, bước hiệu chỉnh (repair) sẽ được thực hiện trước khi cập nhật cá thể vào thế hệ tiếp theo.
+
+
+\subsubsection{Elitism và repair}
+
+Chiến lược giữ lại những cá thể "tinh hoa" (\textit{elitism}) sao chép một số cá thể tốt nhất sang thế hệ kế tiếp, đảm bảo nghiệm tốt nhất không bị mất do các biến đổi ngẫu nhiên. Trong khi đó, bước hiệu chỉnh (\textit{repair}) duyệt từng gene và thay thế nếu gene đó không thuộc tập ứng viên tại vị trí tương ứng hoặc đã xuất hiện trước đó trong tuyến. Giá trị thay thế được lấy ngẫu nhiên từ tập ứng viên của chính vị trí ấy.
+
+Cần lưu ý rằng, \textit{repair} trong cài đặt hiện tại là một cơ chế sửa lỗi cục bộ mang yếu tố ngẫu nhiên. Trong trường hợp các tập ứng viên bị hạn chế hoặc chồng lấn mạnh, một lần thay thế không đảm bảo bằng toán học rằng mọi trùng lặp đều được loại bỏ hoàn toàn. Do đó, tính hợp lệ và tần suất xuất hiện trùng lặp cần được theo dõi kỹ trong quá trình thực nghiệm; các phát biểu về \textit{repair} nên giới hạn ở vai trò điều chỉnh nghiệm dựa trên tập ứng viên.
+
+
+\subsubsection{Điều kiện dừng}
+
+Điều kiện dừng được sử dụng là số thế hệ cố định. Cách thiết lập này đơn giản, dễ tái lập và tạo cùng ngân sách đánh giá cho các cấu hình. Hạn chế là thuật toán có thể dừng khi vẫn còn xu hướng cải thiện hoặc tiếp tục chạy sau khi quần thể đã hội tụ. Các lựa chọn khác gồm giới hạn thời gian, số thế hệ liên tiếp không cải thiện hoặc ngưỡng chất lượng.
+
+
+\subsection{Tối ưu có ràng buộc bằng penalty}
+
+Ràng buộc cứng (\textit{hard constraint}) yêu cầu mọi nghiệm được chấp nhận phải thỏa điều kiện. Ràng buộc mềm (\textit{soft constraint}) cho phép vi phạm nhưng gắn thêm một mức phạt trong hàm đánh giá. Trong bài toán của luận văn, việc giữ hub đầu--cuối và điều kiện gene thuộc tập ứng viên theo vùng được xử lý như hard constraints của representation. Sức chứa và thời gian được mô hình hóa bằng proxy và ràng buộc mềm.
+
+Một hàm penalty tổng quát có dạng \cite{coello2002}:
+
+\begin{equation}
+    F(x)=f(x)+\sum_{j=1}^{q}\lambda_j P_j(x),
+    \label{eq:generic-penalty}
+\end{equation}
+
+trong đó $f(x)$ là mục tiêu gốc, $P_j(x)\geq 0$ đo mức vi phạm và $\lambda_j\geq 0$ là trọng số. Khi nghiệm không vi phạm, penalty tương ứng bằng 0.
+
+
+\subsubsection{Capacity penalty}
+
+Gọi $q$ là số lượng đơn (\textit{order amount}) của bản ghi và $\widehat{C}_v$ là năng lực xử lý đại diện của node $v$ được ước lượng từ lịch sử. Mức vi phạm công suất tương đối tại node được xác định bởi:
+
+\begin{equation}
+    p_C(v)=
+    \frac{\max\left(0,q-\widehat{C}_v\right)}{\widehat{C}_v}.
+    \label{eq:node-capacity-penalty}
+\end{equation}
+
+Capacity penalty của tuyến là tổng mức vượt trên các node có lookup hợp lệ:
+
+\begin{equation}
+    P_C(r)=\sum_{v\in r}p_C(v).
+    \label{eq:route-capacity-penalty}
+\end{equation}
+
+Đại lượng $\widehat{C}_v$ trong luận văn được suy ra từ phân bố \texttt{order\_amount} lịch sử đi qua node, không phải công suất thiết kế. Cách ước lượng cụ thể, phân vị và hệ số dự phòng được trình bày ở chương mô hình hóa và dữ liệu.
+
+
+\subsubsection{Time penalty}
+
+Thời gian ước lượng $\widehat{T}(r)$ gồm thời gian chờ trung bình tại các node và thời gian di chuyển trung bình trên các cạnh có hướng. Khi thiếu quan sát cho một cạnh, mô hình lấy khoảng cách Haversine nhân với hệ số thời gian trên mỗi kilômét (giây/km), được ước lượng bằng trung vị lịch sử; khi thiếu waiting time, trung vị waiting time được dùng làm giá trị thay thế. Với ngưỡng thời gian $T_{\mathrm{lim}}>0$, time penalty được chuẩn hóa như sau:
+
+\begin{equation}
+    P_T(r)=
+    \frac{\max\left(0,\widehat{T}(r)-T_{\mathrm{lim}}\right)}{T_{\mathrm{lim}}}.
+    \label{eq:route-time-penalty}
+\end{equation}
+
+Ngưỡng $T_{\mathrm{lim}}$ được xây dựng tương đối từ thời gian quan sát của tuyến lịch sử thay vì một time window chính thức. Do đó, mức phạt này phản ánh mức vượt so với mốc lịch sử có dự phòng, không chứng minh rằng tuyến đáp ứng SLA vận hành.
+
+
+\subsubsection{Vai trò của các hệ số penalty}
+
+Hai hệ số phạt trong Phương trình~\eqref{eq:penalized-fitness-chapter2} là các đại lượng không thứ nguyên, trong khi khoảng cách được đo bằng kilômét. Các hệ số $\lambda_C$ và $\lambda_T$ đóng vai trò quy đổi mức ảnh hưởng và điều chỉnh sự đánh đổi giữa các thành phần; chúng không phải chi phí tiền tệ thực tế.
+
+Nếu $\lambda$ quá nhỏ, thuật toán gần như bỏ qua vi phạm proxy. Nếu $\lambda$ quá lớn, penalty có thể lấn át khoảng cách và làm tăng số tuyến dài hơn lịch sử. Penalty cố định có ưu điểm đơn giản, ổn định và dễ tái lập. Penalty thích nghi có thể điều chỉnh theo tỷ lệ nghiệm khả thi trong quá trình tìm kiếm như trong một số phương pháp Tabu Search và HGS \cite{xu1996,vidal2022}, nhưng làm tăng độ phức tạp. Luận văn lựa chọn hệ số cố định sau hiệu chỉnh và dành cơ chế thích nghi cho hướng phát triển.
+
+Mức phạt khả năng sử lý và thời gian không tạo thành mô hình vận hành đầy đủ. Chúng không mô phỏng tải đồng thời của toàn bộ mạng, lịch chuyến xe, traffic thời gian thực hoặc time window chi tiết. Vai trò của chúng là đưa thêm tín hiệu lịch sử vào quá trình chọn tuyến và hạn chế việc tối ưu khoảng cách một cách tách biệt.
+
+
+\section{Kết chương}
+
+Chương này đã trình bày bối cảnh tính toán của bài toán tối ưu tuyến middle-mile được đề cập trong luận văn, các yếu tố ảnh hưởng đến thiết kế tuyến và những nhóm phương pháp chính trong tài liệu nghiên cứu. Phương pháp chính xác cung cấp nền tảng mô hình hóa; heuristic tạo đường cơ sở nhanh; metaheuristic và tính toán tiến hóa mở rộng khả năng khám phá; trong khi học sâu và học tăng cường tạo một hướng tiếp cận dựa trên chính sách học được.
+
+Từ tổng quan tài liệu, luận văn xác định bài toán nghiên cứu là tái cấu trúc số lượng lớn cho từng tuyến middle-mile có hai đầu mút cố định và có lựa chọn node trung gian theo vùng. Bài toán có liên hệ nhưng không đồng nhất với TSP, VRP hoặc LRP cổ điển. Trên cơ sở lý thuyết đồ thị, Haversine, Nearest Neighbor, GA và penalty, chương tiếp theo sẽ phát biểu bài toán chi tiết, mô tả dữ liệu, quy trình tiền xử lý và cách xây dựng các đại lượng đại diện phục vụ thực nghiệm.

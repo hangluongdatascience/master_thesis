@@ -1,0 +1,736 @@
+% =============================================================================
+% CANONICAL REFERENCE REGISTRY FOR THE THESIS
+% Last updated: 2026-08-30
+%
+% Maintenance rules
+% 1. One publication/report must have exactly one BibTeX entry and one key.
+% 2. Reusing the same key in several claims/sections is correct; BibTeX prints the
+%    source only once in the bibliography. Do not create an alias entry.
+% 3. When adding a citation, update both this registry and the entry's keywords.
+% 4. Prefer the original paper or an official institutional report. The internal
+%    file docs/hướng nghiên cứu.csv is a review matrix, not a citable source.
+% 5. Citation keys follow lower-case ASCII author/institution + publication year.
+% 6. Preserve acronyms/proper names in titles with braces, e.g. {VRP}, {POMO}.
+% 7. Store a DOI without the https://doi.org/ prefix; use URL for the landing page.
+%
+% Project integration (configure once in the main Overleaf file, not in chapters):
+% - BibTeX:  \bibliographystyle{<template-style>} and \bibliography{references}
+% - biblatex: \addbibresource{references.bib} in the preamble and
+%             \printbibliography where the reference list must appear.
+% Use only the workflow already required by the thesis template.
+%
+% Canonical key migrations used when the chapter files are synchronized:
+%   idea2024   -> idea2025   (the official source was published in 2025)
+%   metric2025 -> metric2026 (the article/report was published in 2026)
+%
+% SECTION REGISTRY
+%
+% CHAPTER 1 -- TỔNG QUAN
+% 1.1 Mở đầu
+%   lim2018        : e-commerce delivery characteristics and network implications.
+%   almashalah2022 : e-commerce supply-chain context and first/middle/last mile.
+%   greening2023   : middle-mile consolidation network and lead-time context.
+%   eiben2015      : EC taxonomy and population-based search.
+% 1.2 Lý do thực hiện đề tài
+%   idea2025       : Vietnam e-commerce market size in 2024.
+%   metric2026     : 2025 GMV and product volume on four major platforms.
+%   greening2023   : operational trade-off in middle-mile network design (reuse).
+%   eiben2015      : EC taxonomy, representation and population-based search.
+% 1.3 Mục tiêu và phạm vi nghiên cứu
+%   dantzig1959, laporte2009 : TSP/VRP comparison used to delimit the object.
+%   nagy2007                 : distinction from the location-routing problem.
+%   Other paragraphs are author-defined objectives, questions and scope.
+% 1.4 Nội dung và đóng góp luận văn
+%   No external source required: author-defined method and claimed contributions.
+% 1.5 Bố cục luận văn
+%   No external source required.
+%
+% CHAPTER 2 -- TỔNG QUAN NGHIÊN CỨU VÀ CƠ SỞ LÝ THUYẾT
+% 2.1 Tổng quan bài toán tối ưu tuyến trong logistics
+%   laporte2009
+% 2.1.1 Bối cảnh logistics thương mại điện tử
+%   almashalah2022
+% 2.1.2 Mạng lưới vận chuyển middle-mile
+%   greening2023
+% 2.1.3 Các yếu tố ảnh hưởng đến thiết kế tuyến
+%   almashalah2022, greening2023
+% 2.2.1 Nền tảng bài toán VRP
+%   dantzig1959, laporte2009
+% 2.2.2 Các phương pháp tối ưu chính xác
+%   nemhauser1988, kolen1987, desrochers1992, baldacci2004, fukasawa2006
+% 2.2.3 Các phương pháp heuristic
+%   clarke1964, solomon1987, rosenkrantz1977, savelsbergh1985
+% 2.2.4 Metaheuristic dựa trên quỹ đạo và tìm kiếm cục bộ
+%   blum2003, osman1993, gendreau1994, xu1996, taillard1997, braysy2003,
+%   ropke2006
+% 2.2.5 Metaheuristic dựa trên quần thể và tính toán tiến hóa
+%   blum2003, eiben2015, gambardella1999, ai2009, prins2004, nagata2010,
+%   vidal2012, vidal2022
+% 2.2.6 Khả năng mở rộng và tối ưu tuyến quy mô lớn
+%   toth2003, accorsi2021, accorsi2024
+% 2.2.7 Học sâu và Reinforcement Learning trong tối ưu tuyến
+%   vinyals2015, bello2016, nazari2018, kool2019, kwon2020
+% 2.2.8 Các biến thể của VRP và bài toán có ràng buộc
+%   dantzig1959, solomon1987, taillard1997, vidal2012, nagy2007
+% 2.2.9 Tổng hợp khoảng trống nghiên cứu
+%   Reuse the keys from 2.2.1--2.2.8; this subsection introduces no new source.
+% 2.3.1 Lý thuyết đồ thị và biểu diễn tuyến
+%   diestel2017
+% 2.3.2 Bài toán TSP và VRP
+%   lawler1985, dantzig1959, laporte2009
+% 2.3.3 Khoảng cách địa lý Haversine
+%   sinnott1984
+% 2.3.4 Phương pháp Nearest Neighbor
+%   rosenkrantz1977
+% 2.3.5 Thuật toán di truyền trong tính toán tiến hóa
+%   eiben2015, holland1992
+% 2.3.6 Tối ưu có ràng buộc bằng penalty
+%   coello2002, xu1996, vidal2022
+% 2.4 Kết chương
+%   No new source; synthesis of Chapter 2.
+%
+% CHAPTER 3 -- PHÂN TÍCH BÀI TOÁN VÀ DỮ LIỆU
+% 3.1 Mô tả bài toán thực tế
+%   greening2023 : middle-mile consolidation and lead-time context (reuse).
+% 3.2 Phát biểu bài toán
+%   diestel2017 : graph and path representation (reuse).
+%   coello2002  : additive penalty formulation (reuse).
+% 3.3 Nguồn gốc và đặc điểm dữ liệu
+%   garfinkel2023 : de-identification, pseudonymization and privacy limitations.
+%   iso25012      : data-quality dimensions.
+% 3.4 Phân tích khám phá dữ liệu
+%   tukey1977       : exploratory data analysis.
+%   sinnott1984     : Haversine calculation (reuse).
+%   rosenkrantz1977 : limitation of Nearest Neighbor (reuse).
+% 3.5 Tiền xử lý dữ liệu và xây dựng lookup
+%   No new external source: implementation-specific transformations and proxies.
+% 3.6 Kết chương
+%   No new source; synthesis of Chapter 3.
+%
+% CHAPTER 4 -- PHƯƠNG PHÁP ĐỀ XUẤT VÀ THIẾT KẾ THỰC NGHIỆM
+% 4.1 Quy trình nghiên cứu tổng thể
+%   No external source required: author-defined experimental pipeline.
+% 4.2 Các phương pháp đối chứng
+%   rosenkrantz1977 : limitations of Nearest Neighbor (reuse).
+% 4.3 Mô hình Genetic Algorithm đề xuất
+%   eiben2015 : population-based GA framework and operators (reuse).
+% 4.4 Xây dựng hàm fitness
+%   coello2002 : penalty-based constraint handling (reuse).
+% 4.5 Thiết kế thực nghiệm
+%   No external source required: configuration taken from project code and logs.
+% 4.6 Khả năng tái lập thực nghiệm
+%   No external source required: implementation-specific reproducibility protocol.
+% 4.7 Kết chương
+%   No new source; synthesis of Chapter 4.
+%
+% CHAPTER 5 -- KẾT QUẢ VÀ ĐÁNH GIÁ
+% 5.1 Kết quả Historical và Nearest Neighbor
+%   rosenkrantz1977 : limitation of the greedy Nearest Neighbor baseline (reuse).
+% 5.2--5.6 Kết quả, trade-off, phân tích nhóm và worst cases
+%   No external source required: empirical results computed by the thesis code.
+% 5.7.1--5.7.2 Câu hỏi nghiên cứu và ý nghĩa vận hành
+%   No new source: synthesis of the thesis experiments.
+% 5.7.3 So sánh với các nghiên cứu liên quan
+%   rosenkrantz1977, eiben2015, coello2002, vidal2012, vidal2022,
+%   greening2023
+% 5.7.4 Tính công bằng và 5.7.5 Hạn chế
+%   No new source: methodological audit of this experiment.
+% 5.8 Kết chương
+%   No new source; synthesis of Chapter 5.
+%
+% CHAPTER 6 -- KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+% 6.1 Kết luận
+%   No new source: synthesis of the problem, data, method and Chapter 5 results.
+% 6.2 Đóng góp của đề tài
+%   No new source: author-defined methodological, empirical and applied contributions.
+% 6.3 Hạn chế của đề tài
+%   No new source: limitations established by the implementation and experiment.
+% 6.4 Hướng phát triển
+%   No new source: proposals derived from the limitations and literature reviewed
+%   in Chapters 2 and 5.
+% =============================================================================
+
+@misc{idea2025,
+  author       = {{Cục Thương mại điện tử và Kinh tế số}},
+  title        = {Cục Thương mại điện tử và Kinh tế số tổ chức tổng kết công tác năm 2024 và triển khai kế hoạch năm 2025},
+  organization = {{Bộ Công Thương}},
+  year         = {2025},
+  month        = jan,
+  url          = {https://idea.gov.vn/default.aspx?do=detail&id=2ac4b5bc-ddbe-4c25-8ddd-0a40b9dea02e&page=news},
+  urldate      = {2026-08-30},
+  note         = {Đăng ngày 03/01/2025; truy cập ngày 30/08/2026},
+  keywords     = {ch01, sec-ly-do, official-report}
+}
+
+@misc{metric2026,
+  author       = {{Metric}},
+  title        = {Thị trường thương mại điện tử Việt Nam năm 2025: Những chuyển dịch đáng chú ý},
+  organization = {{Công ty Cổ phần Khoa học Dữ liệu}},
+  year         = {2026},
+  month        = jan,
+  url          = {https://metric.vn/resource/blog/thi-truong-tmdt-viet-nam-nam-2025-nhung-chuyen-dich-dang-chu-y},
+  urldate      = {2026-08-30},
+  note         = {Đăng ngày 14/01/2026; số liệu trên Shopee, Lazada, Tiki và TikTok Shop từ 01/01/2025 đến 31/12/2025; truy cập ngày 30/08/2026},
+  keywords     = {ch01, sec-ly-do, industry-report}
+}
+
+@article{lim2018,
+  author   = {Lim, Stanley Frederick W. T. and Jin, Xin and Srai, Jagjit Singh},
+  title    = {The Implications of E-Commerce on Last-Mile Logistics Network Design: A Systematic Literature Review and Agenda for Future Research},
+  journal  = {International Journal of Physical Distribution \& Logistics Management},
+  year     = {2018},
+  volume   = {48},
+  number   = {3},
+  pages    = {308--332},
+  doi      = {10.1108/IJPDLM-02-2017-0081},
+  url      = {https://doi.org/10.1108/IJPDLM-02-2017-0081},
+  keywords = {ch01, e-commerce-logistics, last-mile, network-design, systematic-review}
+}
+
+@article{almashalah2022,
+  author   = {Al Mashalah, Heider and Hassini, Elkafi and Gunasekaran, Angappa and Bhatt (Mishra), Deepa},
+  title    = {The Impact of Digital Transformation on Supply Chains through E-Commerce: Literature Review and a Conceptual Framework},
+  journal  = {Transportation Research Part E: Logistics and Transportation Review},
+  year     = {2022},
+  volume   = {165},
+  pages    = {102837},
+  doi      = {10.1016/j.tre.2022.102837},
+  url      = {https://doi.org/10.1016/j.tre.2022.102837},
+  keywords = {ch01, ch02, e-commerce-logistics, supply-chain-context}
+}
+
+@article{greening2023,
+  author   = {Greening, Lacy M. and Dahan, Mathieu and Erera, Alan L.},
+  title    = {Lead-Time-Constrained Middle-Mile Consolidation Network Design with Fixed Origins and Destinations},
+  journal  = {Transportation Research Part B: Methodological},
+  year     = {2023},
+  volume   = {174},
+  pages    = {102782},
+  doi      = {10.1016/j.trb.2023.102782},
+  url      = {https://doi.org/10.1016/j.trb.2023.102782},
+  keywords = {ch01, ch02, ch03, ch05, middle-mile, network-design, lead-time}
+}
+
+@article{dantzig1959,
+  author   = {Dantzig, George B. and Ramser, John H.},
+  title    = {The Truck Dispatching Problem},
+  journal  = {Management Science},
+  year     = {1959},
+  volume   = {6},
+  number   = {1},
+  pages    = {80--91},
+  doi      = {10.1287/mnsc.6.1.80},
+  url      = {https://doi.org/10.1287/mnsc.6.1.80},
+  keywords = {ch01, ch02, vrp-foundation, cvrp, capacity}
+}
+
+@article{laporte2009,
+  author   = {Laporte, Gilbert},
+  title    = {Fifty Years of Vehicle Routing},
+  journal  = {Transportation Science},
+  year     = {2009},
+  volume   = {43},
+  number   = {4},
+  pages    = {408--416},
+  doi      = {10.1287/trsc.1090.0301},
+  url      = {https://doi.org/10.1287/trsc.1090.0301},
+  keywords = {ch01, ch02, vrp-foundation, review}
+}
+
+@book{nemhauser1988,
+  author    = {Nemhauser, George L. and Wolsey, Laurence A.},
+  title     = {Integer and Combinatorial Optimization},
+  publisher = {Wiley},
+  address   = {New York},
+  year      = {1988},
+  doi       = {10.1002/9781118627372},
+  url       = {https://doi.org/10.1002/9781118627372},
+  isbn      = {978-0-471-82819-8},
+  keywords  = {ch02, exact-method, linear-programming, integer-programming, combinatorial-optimization}
+}
+
+@article{kolen1987,
+  author   = {Kolen, Antoon W. J. and Rinnooy Kan, Alexander H. G. and Trienekens, Hendrik W. J. M.},
+  title    = {Vehicle Routing with Time Windows},
+  journal  = {Operations Research},
+  year     = {1987},
+  volume   = {35},
+  number   = {2},
+  pages    = {266--273},
+  doi      = {10.1287/opre.35.2.266},
+  url      = {https://doi.org/10.1287/opre.35.2.266},
+  keywords = {ch02, exact-method, branch-and-bound, vrptw}
+}
+
+@article{desrochers1992,
+  author   = {Desrochers, Martin and Desrosiers, Jacques and Solomon, Marius M.},
+  title    = {A New Optimization Algorithm for the Vehicle Routing Problem with Time Windows},
+  journal  = {Operations Research},
+  year     = {1992},
+  volume   = {40},
+  number   = {2},
+  pages    = {342--354},
+  doi      = {10.1287/opre.40.2.342},
+  url      = {https://doi.org/10.1287/opre.40.2.342},
+  keywords = {ch02, exact-method, column-generation, vrptw}
+}
+
+@article{baldacci2004,
+  author   = {Baldacci, Roberto and Hadjiconstantinou, Eleni and Mingozzi, Aristide},
+  title    = {An Exact Algorithm for the Capacitated Vehicle Routing Problem Based on a Two-Commodity Network Flow Formulation},
+  journal  = {Operations Research},
+  year     = {2004},
+  volume   = {52},
+  number   = {5},
+  pages    = {723--738},
+  doi      = {10.1287/opre.1040.0111},
+  url      = {https://doi.org/10.1287/opre.1040.0111},
+  keywords = {ch02, exact-method, branch-and-cut, cvrp}
+}
+
+@article{fukasawa2006,
+  author   = {Fukasawa, Ricardo and Longo, Humberto and Lysgaard, Jens and Poggi de Arag{\~a}o, Marcus and Reis, Marcelo and Uchoa, Eduardo and Werneck, Renato F.},
+  title    = {Robust Branch-and-Cut-and-Price for the Capacitated Vehicle Routing Problem},
+  journal  = {Mathematical Programming},
+  year     = {2006},
+  volume   = {106},
+  number   = {3},
+  pages    = {491--511},
+  doi      = {10.1007/s10107-005-0644-x},
+  url      = {https://doi.org/10.1007/s10107-005-0644-x},
+  keywords = {ch02, exact-method, branch-cut-and-price, cvrp}
+}
+
+@article{clarke1964,
+  author   = {Clarke, Geoff and Wright, John W.},
+  title    = {Scheduling of Vehicles from a Central Depot to a Number of Delivery Points},
+  journal  = {Operations Research},
+  year     = {1964},
+  volume   = {12},
+  number   = {4},
+  pages    = {568--581},
+  doi      = {10.1287/opre.12.4.568},
+  url      = {https://doi.org/10.1287/opre.12.4.568},
+  keywords = {ch02, heuristic, savings-algorithm, vrp}
+}
+
+@article{solomon1987,
+  author   = {Solomon, Marius M.},
+  title    = {Algorithms for the Vehicle Routing and Scheduling Problems with Time Window Constraints},
+  journal  = {Operations Research},
+  year     = {1987},
+  volume   = {35},
+  number   = {2},
+  pages    = {254--265},
+  doi      = {10.1287/opre.35.2.254},
+  url      = {https://doi.org/10.1287/opre.35.2.254},
+  keywords = {ch02, heuristic, insertion, vrptw}
+}
+
+@article{rosenkrantz1977,
+  author   = {Rosenkrantz, Daniel J. and Stearns, Richard E. and Lewis, Philip M.},
+  title    = {An Analysis of Several Heuristics for the Traveling Salesman Problem},
+  journal  = {SIAM Journal on Computing},
+  year     = {1977},
+  volume   = {6},
+  number   = {3},
+  pages    = {563--581},
+  doi      = {10.1137/0206041},
+  url      = {https://doi.org/10.1137/0206041},
+  keywords = {ch02, ch03, ch04, ch05, heuristic, nearest-neighbor, tsp}
+}
+
+@article{savelsbergh1985,
+  author   = {Savelsbergh, Martin W. P.},
+  title    = {Local Search in Routing Problems with Time Windows},
+  journal  = {Annals of Operations Research},
+  year     = {1985},
+  volume   = {4},
+  pages    = {285--305},
+  doi      = {10.1007/BF02022044},
+  url      = {https://doi.org/10.1007/BF02022044},
+  keywords = {ch02, heuristic, local-search, k-interchange, time-windows}
+}
+
+@article{blum2003,
+  author   = {Blum, Christian and Roli, Andrea},
+  title    = {Metaheuristics in Combinatorial Optimization: Overview and Conceptual Comparison},
+  journal  = {ACM Computing Surveys},
+  year     = {2003},
+  volume   = {35},
+  number   = {3},
+  pages    = {268--308},
+  doi      = {10.1145/937503.937505},
+  url      = {https://doi.org/10.1145/937503.937505},
+  keywords = {ch02, metaheuristic, trajectory-based, population-based, taxonomy}
+}
+
+@article{osman1993,
+  author   = {Osman, Ibrahim H.},
+  title    = {Metastrategy Simulated Annealing and Tabu Search Algorithms for the Vehicle Routing Problem},
+  journal  = {Annals of Operations Research},
+  year     = {1993},
+  volume   = {41},
+  pages    = {421--451},
+  doi      = {10.1007/BF02023004},
+  url      = {https://doi.org/10.1007/BF02023004},
+  keywords = {ch02, trajectory-metaheuristic, simulated-annealing, tabu-search}
+}
+
+@article{gendreau1994,
+  author   = {Gendreau, Michel and Hertz, Alain and Laporte, Gilbert},
+  title    = {A Tabu Search Heuristic for the Vehicle Routing Problem},
+  journal  = {Management Science},
+  year     = {1994},
+  volume   = {40},
+  number   = {10},
+  pages    = {1276--1290},
+  doi      = {10.1287/mnsc.40.10.1276},
+  url      = {https://doi.org/10.1287/mnsc.40.10.1276},
+  keywords = {ch02, trajectory-metaheuristic, tabu-search, infeasible-search}
+}
+
+@article{xu1996,
+  author   = {Xu, Jian and Kelly, James P.},
+  title    = {A Network Flow-Based Tabu Search Heuristic for the Vehicle Routing Problem},
+  journal  = {Transportation Science},
+  year     = {1996},
+  volume   = {30},
+  number   = {4},
+  pages    = {379--393},
+  doi      = {10.1287/trsc.30.4.379},
+  url      = {https://doi.org/10.1287/trsc.30.4.379},
+  keywords = {ch02, trajectory-metaheuristic, tabu-search, adaptive-penalty}
+}
+
+@article{taillard1997,
+  author   = {Taillard, {\'E}ric D. and Badeau, Philippe and Gendreau, Michel and Guertin, Fran{\c c}ois and Potvin, Jean-Yves},
+  title    = {A Tabu Search Heuristic for the Vehicle Routing Problem with Soft Time Windows},
+  journal  = {Transportation Science},
+  year     = {1997},
+  volume   = {31},
+  number   = {2},
+  pages    = {170--186},
+  doi      = {10.1287/trsc.31.2.170},
+  url      = {https://doi.org/10.1287/trsc.31.2.170},
+  keywords = {ch02, trajectory-metaheuristic, tabu-search, soft-time-windows, penalty}
+}
+
+@article{braysy2003,
+  author   = {Br{\"a}ysy, Olli},
+  title    = {A Reactive Variable Neighborhood Search for the Vehicle-Routing Problem with Time Windows},
+  journal  = {INFORMS Journal on Computing},
+  year     = {2003},
+  volume   = {15},
+  number   = {4},
+  pages    = {347--368},
+  doi      = {10.1287/ijoc.15.4.347.24896},
+  url      = {https://doi.org/10.1287/ijoc.15.4.347.24896},
+  keywords = {ch02, trajectory-metaheuristic, vns, vrptw}
+}
+
+@article{ropke2006,
+  author   = {Ropke, Stefan and Pisinger, David},
+  title    = {An Adaptive Large Neighborhood Search Heuristic for the Pickup and Delivery Problem with Time Windows},
+  journal  = {Transportation Science},
+  year     = {2006},
+  volume   = {40},
+  number   = {4},
+  pages    = {455--472},
+  doi      = {10.1287/trsc.1050.0135},
+  url      = {https://doi.org/10.1287/trsc.1050.0135},
+  keywords = {ch02, trajectory-metaheuristic, alns, pickup-delivery, time-windows}
+}
+
+% No DOI is known for this book chapter; retain the complete book metadata.
+@incollection{gambardella1999,
+  author    = {Gambardella, Luca Maria and Taillard, {\'E}ric D. and Agazzi, Giovanni},
+  title     = {{MACS-VRPTW}: A Multiple Ant Colony System for Vehicle Routing Problems with Time Windows},
+  booktitle = {New Ideas in Optimization},
+  editor    = {Corne, David and Dorigo, Marco and Glover, Fred},
+  publisher = {McGraw-Hill},
+  address   = {London},
+  year      = {1999},
+  pages     = {63--76},
+  isbn      = {0-07-709506-5},
+  keywords  = {ch02, population-based, ant-colony, vrptw}
+}
+
+@article{ai2009,
+  author   = {Ai, The Jin and Kachitvichyanukul, Voratas},
+  title    = {Particle Swarm Optimization and Two Solution Representations for Solving the Capacitated Vehicle Routing Problem},
+  journal  = {Computers \& Industrial Engineering},
+  year     = {2009},
+  volume   = {56},
+  number   = {1},
+  pages    = {380--387},
+  doi      = {10.1016/j.cie.2008.06.012},
+  url      = {https://doi.org/10.1016/j.cie.2008.06.012},
+  keywords = {ch02, population-based, particle-swarm, cvrp, representation}
+}
+
+@article{prins2004,
+  author   = {Prins, Christian},
+  title    = {A Simple and Effective Evolutionary Algorithm for the Vehicle Routing Problem},
+  journal  = {Computers \& Operations Research},
+  year     = {2004},
+  volume   = {31},
+  number   = {12},
+  pages    = {1985--2002},
+  doi      = {10.1016/S0305-0548(03)00158-8},
+  url      = {https://doi.org/10.1016/S0305-0548(03)00158-8},
+  keywords = {ch02, evolutionary-computation, giant-tour, split, cvrp}
+}
+
+@article{nagata2010,
+  author   = {Nagata, Yuichi and Br{\"a}ysy, Olli and Dullaert, Wout},
+  title    = {A Penalty-Based Edge Assembly Memetic Algorithm for the Vehicle Routing Problem with Time Windows},
+  journal  = {Computers \& Operations Research},
+  year     = {2010},
+  volume   = {37},
+  number   = {4},
+  pages    = {724--737},
+  doi      = {10.1016/j.cor.2009.06.022},
+  url      = {https://doi.org/10.1016/j.cor.2009.06.022},
+  keywords = {ch02, evolutionary-computation, memetic-algorithm, eax, penalty, repair}
+}
+
+@article{vidal2012,
+  author   = {Vidal, Thibaut and Crainic, Teodor Gabriel and Gendreau, Michel and Lahrichi, Nadia and Rei, Walter},
+  title    = {A Hybrid Genetic Algorithm for Multidepot and Periodic Vehicle Routing Problems},
+  journal  = {Operations Research},
+  year     = {2012},
+  volume   = {60},
+  number   = {3},
+  pages    = {611--624},
+  doi      = {10.1287/opre.1120.1048},
+  url      = {https://doi.org/10.1287/opre.1120.1048},
+  keywords = {ch02, ch05, evolutionary-computation, hybrid-genetic-algorithm, mdvrp, pvrp}
+}
+
+@article{vidal2022,
+  author   = {Vidal, Thibaut},
+  title    = {Hybrid Genetic Search for the {CVRP}: Open-Source Implementation and {SWAP*} Neighborhood},
+  journal  = {Computers \& Operations Research},
+  year     = {2022},
+  volume   = {140},
+  pages    = {105643},
+  doi      = {10.1016/j.cor.2021.105643},
+  url      = {https://doi.org/10.1016/j.cor.2021.105643},
+  keywords = {ch02, ch05, evolutionary-computation, hgs, cvrp, adaptive-penalty}
+}
+
+@article{toth2003,
+  author   = {Toth, Paolo and Vigo, Daniele},
+  title    = {The Granular Tabu Search and Its Application to the Vehicle-Routing Problem},
+  journal  = {INFORMS Journal on Computing},
+  year     = {2003},
+  volume   = {15},
+  number   = {4},
+  pages    = {333--346},
+  doi      = {10.1287/ijoc.15.4.333.24890},
+  url      = {https://doi.org/10.1287/ijoc.15.4.333.24890},
+  keywords = {ch02, scalability, granular-tabu-search, vrp}
+}
+
+@article{accorsi2021,
+  author   = {Accorsi, Luca and Vigo, Daniele},
+  title    = {A Fast and Scalable Heuristic for the Solution of Large-Scale Capacitated Vehicle Routing Problems},
+  journal  = {Transportation Science},
+  year     = {2021},
+  volume   = {55},
+  number   = {4},
+  pages    = {832--856},
+  doi      = {10.1287/trsc.2021.1059},
+  url      = {https://doi.org/10.1287/trsc.2021.1059},
+  keywords = {ch02, scalability, filo, large-scale-cvrp}
+}
+
+@article{accorsi2024,
+  author   = {Accorsi, Luca and Vigo, Daniele},
+  title    = {Routing One Million Customers in a Handful of Minutes},
+  journal  = {Computers \& Operations Research},
+  year     = {2024},
+  volume   = {164},
+  pages    = {106562},
+  doi      = {10.1016/j.cor.2024.106562},
+  url      = {https://doi.org/10.1016/j.cor.2024.106562},
+  keywords = {ch02, scalability, filo2, extremely-large-cvrp}
+}
+
+@inproceedings{vinyals2015,
+  author    = {Vinyals, Oriol and Fortunato, Meire and Jaitly, Navdeep},
+  title     = {Pointer Networks},
+  booktitle = {Advances in Neural Information Processing Systems 28},
+  year      = {2015},
+  pages     = {2692--2700},
+  url       = {https://papers.nips.cc/paper/5866-pointer-networks},
+  keywords  = {ch02, deep-learning, pointer-network, neural-construction}
+}
+
+@article{bello2016,
+  author        = {Bello, Irwan and Pham, Hieu and Le, Quoc V. and Norouzi, Mohammad and Bengio, Samy},
+  title         = {Neural Combinatorial Optimization with Reinforcement Learning},
+  journal       = {arXiv preprint arXiv:1611.09940},
+  year          = {2016},
+  doi           = {10.48550/arXiv.1611.09940},
+  url           = {https://arxiv.org/abs/1611.09940},
+  eprint        = {1611.09940},
+  archiveprefix = {arXiv},
+  keywords      = {ch02, deep-learning, reinforcement-learning, neural-combinatorial-optimization}
+}
+
+@inproceedings{nazari2018,
+  author    = {Nazari, MohammadReza and Oroojlooy, Afshin and Snyder, Lawrence V. and Tak{\'a}{\v c}, Martin},
+  title     = {Reinforcement Learning for Solving the Vehicle Routing Problem},
+  booktitle = {Advances in Neural Information Processing Systems 31},
+  year      = {2018},
+  pages     = {9861--9871},
+  url       = {https://proceedings.neurips.cc/paper/2018/hash/9fb4651c05b2ed70fba5afe0b039a550-Abstract.html},
+  keywords  = {ch02, deep-learning, reinforcement-learning, vrp, action-masking}
+}
+
+@inproceedings{kool2019,
+  author    = {Kool, Wouter and van Hoof, Herke and Welling, Max},
+  title     = {Attention, Learn to Solve Routing Problems!},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2019},
+  url       = {https://openreview.net/forum?id=ByxBFsRqYm},
+  keywords  = {ch02, deep-learning, reinforcement-learning, attention-model, routing}
+}
+
+@inproceedings{kwon2020,
+  author    = {Kwon, Yeong-Dae and Choo, Jinho and Kim, Byoungjip and Yoon, Iljoo and Gwon, Youngjune and Min, Seungjai},
+  title     = {{POMO}: Policy Optimization with Multiple Optima for Reinforcement Learning},
+  booktitle = {Advances in Neural Information Processing Systems 33},
+  year      = {2020},
+  pages     = {21188--21198},
+  url       = {https://proceedings.neurips.cc/paper/2020/hash/f231f2107df69eab0a3862d50018a9b2-Abstract.html},
+  keywords  = {ch02, deep-learning, reinforcement-learning, pomo, multiple-optima}
+}
+
+@article{nagy2007,
+  author   = {Nagy, G{\'a}bor and Salhi, Sa{\"i}d},
+  title    = {Location-Routing: Issues, Models and Methods},
+  journal  = {European Journal of Operational Research},
+  year     = {2007},
+  volume   = {177},
+  number   = {2},
+  pages    = {649--672},
+  doi      = {10.1016/j.ejor.2006.04.004},
+  url      = {https://doi.org/10.1016/j.ejor.2006.04.004},
+  keywords = {ch01, ch02, vrp-variant, location-routing}
+}
+
+@book{lawler1985,
+  editor    = {Lawler, Eugene L. and Lenstra, Jan Karel and Rinnooy Kan, Alexander H. G. and Shmoys, David B.},
+  title     = {The Traveling Salesman Problem: A Guided Tour of Combinatorial Optimization},
+  publisher = {Wiley},
+  address   = {Chichester},
+  year      = {1985},
+  isbn      = {978-0-471-90413-7},
+  keywords  = {ch02, traveling-salesman-problem, combinatorial-optimization, theoretical-foundation}
+}
+
+@book{diestel2017,
+  author    = {Diestel, Reinhard},
+  title     = {Graph Theory},
+  edition   = {5th},
+  series    = {Graduate Texts in Mathematics},
+  volume    = {173},
+  publisher = {Springer},
+  address   = {Berlin, Heidelberg},
+  year      = {2017},
+  doi       = {10.1007/978-3-662-53622-3},
+  url       = {https://doi.org/10.1007/978-3-662-53622-3},
+  isbn      = {978-3-662-53621-6},
+  keywords  = {ch02, ch03, graph-theory, theoretical-foundation}
+}
+
+% This magazine article has no DOI; volume, issue and page are the stable metadata.
+@article{sinnott1984,
+  author   = {Sinnott, Roger W.},
+  title    = {Virtues of the Haversine},
+  journal  = {Sky \& Telescope},
+  year     = {1984},
+  volume   = {68},
+  number   = {2},
+  pages    = {159},
+  month    = aug,
+  keywords = {ch02, ch03, haversine, great-circle-distance}
+}
+
+@book{eiben2015,
+  author    = {Eiben, A. E. and Smith, J. E.},
+  title     = {Introduction to Evolutionary Computing},
+  edition   = {2nd},
+  series    = {Natural Computing Series},
+  publisher = {Springer},
+  address   = {Berlin, Heidelberg},
+  year      = {2015},
+  doi       = {10.1007/978-3-662-44874-8},
+  url       = {https://doi.org/10.1007/978-3-662-44874-8},
+  isbn      = {978-3-662-44873-1},
+  keywords  = {ch01, ch02, ch04, ch05, evolutionary-computation, genetic-algorithm}
+}
+
+@book{holland1992,
+  author    = {Holland, John H.},
+  title     = {Adaptation in Natural and Artificial Systems: An Introductory Analysis with Applications to Biology, Control, and Artificial Intelligence},
+  publisher = {MIT Press},
+  address   = {Cambridge, MA},
+  year      = {1992},
+  isbn      = {978-0-262-58111-0},
+  note      = {Reprint of the original 1975 edition},
+  url       = {https://mitpress.mit.edu/9780262581110/adaptation-in-natural-and-artificial-systems/},
+  keywords  = {ch02, genetic-algorithm, historical-foundation}
+}
+
+@article{coello2002,
+  author   = {Coello Coello, Carlos A.},
+  title    = {Theoretical and Numerical Constraint-Handling Techniques Used with Evolutionary Algorithms: A Survey of the State of the Art},
+  journal  = {Computer Methods in Applied Mechanics and Engineering},
+  year     = {2002},
+  volume   = {191},
+  number   = {11--12},
+  pages    = {1245--1287},
+  doi      = {10.1016/S0045-7825(01)00323-1},
+  url      = {https://doi.org/10.1016/S0045-7825(01)00323-1},
+  keywords = {ch02, ch03, ch04, ch05, constraint-handling, evolutionary-algorithm, penalty}
+}
+
+@techreport{garfinkel2023,
+  author      = {Garfinkel, Simson and Guttman, Barbara and Near, Joseph and Dajani, Aref N. and Singer, Phyllis},
+  title       = {De-Identifying Government Datasets: Techniques and Governance},
+  institution = {National Institute of Standards and Technology},
+  type        = {NIST Special Publication},
+  number      = {800-188},
+  address     = {Gaithersburg, MD},
+  year        = {2023},
+  month       = sep,
+  doi         = {10.6028/NIST.SP.800-188},
+  url         = {https://doi.org/10.6028/NIST.SP.800-188},
+  keywords    = {ch03, de-identification, pseudonymization, data-perturbation, geolocation}
+}
+
+@techreport{iso25012,
+  author      = {{ISO/IEC}},
+  title       = {Software Engineering---Software Product Quality Requirements and Evaluation ({SQuaRE})---Data Quality Model},
+  institution = {{International Organization for Standardization}},
+  type        = {International Standard},
+  number      = {ISO/IEC 25012:2008},
+  address     = {Geneva, Switzerland},
+  year        = {2008},
+  url         = {https://www.iso.org/standard/35736.html},
+  keywords    = {ch03, data-quality, completeness, consistency}
+}
+
+@book{tukey1977,
+  author    = {Tukey, John W.},
+  title     = {Exploratory Data Analysis},
+  publisher = {Addison-Wesley},
+  address   = {Reading, MA},
+  year      = {1977},
+  isbn      = {0-201-07616-0},
+  keywords  = {ch03, exploratory-data-analysis}
+}

@@ -1,0 +1,536 @@
+% [x] Nội dung được đối chiếu với mã nguồn tại src/, experiments/ và notebook mã hóa dữ liệu.
+% [x] Số liệu mô tả được đối chiếu với data/processed/eda_full và dữ liệu đầu vào.
+% [x] Các khóa trích dẫn được đồng bộ với overleaf/references.bib.
+% Lưu ý: khoảng cách trong chương này được tính trên tọa độ đã biến đổi và chỉ được
+% sử dụng như một đại lượng thay thế nhất quán trong thực nghiệm.
+
+\chapter{PHÂN TÍCH BÀI TOÁN VÀ DỮ LIỆU}
+\label{chapter:RelatedWork}
+
+Chương này chuyển bài toán nghiệp vụ đã nêu ở Chương~\ref{chapter:Introduction} thành một bài toán tính toán có đầu vào, không gian nghiệm và hàm đánh giá xác định. Trọng tâm của chương gồm ba nội dung. Thứ nhất, bài toán tái cấu trúc tuyến middle-mile được phát biểu dưới điều kiện giữ cố định hai hub đầu--cuối và lựa chọn lại các node logistics trung gian theo vùng. Thứ hai, dữ liệu lịch sử được mô tả về nguồn gốc, cấu trúc, chất lượng và quy trình biến đổi nhằm hạn chế khả năng nhận diện. Thứ ba, phân tích khám phá dữ liệu được sử dụng để xác định đặc điểm phân phối, các điểm nghẽn tiềm năng và dư địa cải thiện trước khi xây dựng mô hình.
+
+Khác với Chương~\ref{chapter:BasedKnowledge}, chương này không trình bày lại lý thuyết chung về TSP, VRP hay thuật toán di truyền. Các ký hiệu, công thức và đại lượng thay thế tại đây được gắn trực tiếp với cách tổ chức dữ liệu và mã nguồn của luận văn. Việc phân biệt rõ đại lượng quan sát, đại lượng ước lượng và ràng buộc nghiệp vụ giúp tránh diễn giải kết quả thực nghiệm vượt quá phạm vi mà dữ liệu cho phép.
+
+
+\section{Mô tả bài toán thực tế}
+
+\subsection{Quy trình vận chuyển middle-mile}
+
+Trong phạm vi nghiên cứu, một tuyến middle-mile biểu diễn quá trình luân chuyển hàng hóa từ hub đầu, qua một hoặc nhiều node logistics trung gian, đến hub cuối. Các node trung gian có thể là trung tâm phân loại hoặc kho trung chuyển, tùy theo cấu trúc của tuyến lịch sử. Tại mỗi node, hàng hóa có thể phát sinh thời gian chờ, phân loại, hợp nhất hoặc chuyển tiếp trước khi đi sang chặng kế tiếp. Vì vậy, chất lượng của một tuyến không chỉ phụ thuộc vào vị trí địa lý của các node mà còn liên quan đến thời gian xử lý và mức tải mà các node từng tiếp nhận.
+
+Các nghiên cứu về thiết kế mạng middle-mile cho thấy quyết định lựa chọn đường đi và điểm trung chuyển có quan hệ với quá trình hợp nhất hàng hóa và yêu cầu về lead time \cite{greening2023}. Tuy nhiên, luận văn không tối ưu đồng thời toàn bộ mạng lưới hoặc lịch xe. Đơn vị xử lý là từng bản ghi tuyến lịch sử, và mỗi tuyến được tái cấu trúc độc lập trong cùng một quy trình thực nghiệm.
+
+
+\subsection{Cấu trúc tuyến lịch sử}
+
+Gọi một tuyến lịch sử là một dãy có thứ tự:
+
+\begin{equation}
+    r^{H}=(v_s,v_1,v_2,\ldots,v_m,v_t),
+    \label{eq:historical-route-ch3}
+\end{equation}
+
+trong đó $v_s$ là hub đầu, $v_t$ là hub cuối và $v_1,\ldots,v_m$ là các node logistics trung gian. Số lượng node của tuyến bằng $m+2$. Trong dữ liệu, tuyến ngắn nhất hợp lệ có hai node và tuyến dài nhất có năm node; do đó số vị trí trung gian quan sát được nằm trong khoảng từ 0 đến 3.
+
+Tuyến lịch sử giữ lại quyết định vận hành đã xảy ra và được dùng làm đường cơ sở thứ nhất. Khoảng cách, thời gian quan sát và số lượng đơn gắn với bản ghi lịch sử cung cấp ngữ cảnh để xây dựng hàm đánh giá cho tuyến đề xuất. Tuy nhiên, tuyến lịch sử không được xem là nghiệm tối ưu đã biết. Nó có thể chịu ảnh hưởng của quy tắc điều phối, năng lực tại thời điểm vận hành, lịch xe hoặc các điều kiện khác không xuất hiện đầy đủ trong tập dữ liệu.
+
+
+\subsection{Yêu cầu đối với tuyến đề xuất}
+
+Bài toán của luận văn được gọi là \textit{bài toán tái cấu trúc tuyến middle-mile thông qua lựa chọn các node logistics trung gian}. Cách gọi này phản ánh đúng biến quyết định hơn so với việc xem bài toán chỉ là sắp xếp lại tuyến hoặc đồng nhất hoàn toàn với TSP/VRP cổ điển. Đối với mỗi tuyến lịch sử, phương án đề xuất phải tuân theo các yêu cầu sau:
+
+\begin{itemize}
+    \item hub đầu $v_s$ và hub cuối $v_t$ được giữ cố định;
+    \item số vị trí trung gian được giữ nguyên so với tuyến lịch sử;
+    \item node thay thế tại mỗi vị trí phải thuộc cùng vùng với node lịch sử ở vị trí tương ứng;
+    \item hub đầu và hub cuối không được đưa vào tập ứng viên trung gian;
+    \item quá trình khởi tạo và repair ưu tiên hạn chế node trung gian trùng lặp;
+    \item tuyến được đánh giá theo khoảng cách và, tùy biến thể thực nghiệm, theo các penalty đại diện cho năng lực xử lý và thời gian.
+\end{itemize}
+
+Điều kiện không trùng lặp chưa được chứng minh là một hard constraint trong cài đặt hiện tại. Khi tập ứng viên tại một vị trí không còn node chưa sử dụng, thuật toán vẫn có thể chọn lại một ứng viên đã xuất hiện. Vì vậy, luận văn diễn đạt cơ chế này là \textit{hạn chế trùng lặp} và cần theo dõi số tuyến còn node lặp trong quá trình kiểm thử, thay vì khẳng định mọi cá thể luôn chứa các node phân biệt.
+
+
+\section{Phát biểu bài toán toán học}
+
+\subsection{Ký hiệu và biến quyết định}
+
+Mạng lưới logistics được biểu diễn bởi đồ thị $G=(V,E)$, trong đó $V$ là tập node logistics và $E$ là tập liên kết giữa các node. Một tuyến là một đường đi có thứ tự trên đồ thị \cite{diestel2017}. Trong cài đặt hiện tại, khoảng cách có thể được tính giữa mọi cặp node có tọa độ hợp lệ; do đó cấu trúc liên kết đường bộ thực tế chưa được mô hình hóa tường minh.
+
+Gọi $\rho(v)$ là vùng của node $v$. Với node lịch sử $v_i$ tại vị trí trung gian $i$, tập ứng viên được xác định bởi:
+
+\begin{equation}
+    C_i=\left\{v\in V\setminus\{v_s,v_t\}:\rho(v)=\rho(v_i)\right\}.
+    \label{eq:candidate-set-ch3}
+\end{equation}
+
+Biến quyết định của một tuyến là vector:
+
+\begin{equation}
+    \mathbf{x}=(x_1,x_2,\ldots,x_m),\qquad x_i\in C_i,
+    \label{eq:decision-vector-ch3}
+\end{equation}
+
+và tuyến đầy đủ tương ứng là:
+
+\begin{equation}
+    r(\mathbf{x})=(v_s,x_1,x_2,\ldots,x_m,v_t).
+    \label{eq:constructed-route-ch3}
+\end{equation}
+
+Các ký hiệu chính được tổng hợp trong Bảng~\ref{tab:problem-notation-ch3}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Ký hiệu sử dụng trong phát biểu bài toán}
+    \label{tab:problem-notation-ch3}
+    \begin{tabular}{|p{0.16\textwidth}|p{0.72\textwidth}|}
+        \hline
+        \textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+        \hline
+        $G=(V,E)$ & Đồ thị biểu diễn mạng lưới node logistics và các liên kết. \\
+        \hline
+        $r^H$ & Tuyến lịch sử của một bản ghi. \\
+        \hline
+        $v_s,v_t$ & Hub đầu và hub cuối được giữ cố định. \\
+        \hline
+        $m$ & Số vị trí node trung gian. \\
+        \hline
+        $C_i$ & Tập ứng viên hợp lệ tại vị trí trung gian $i$. \\
+        \hline
+        $\mathbf{x}$ & Vector quyết định gồm các node trung gian được chọn. \\
+        \hline
+        $D(r)$ & Tổng khoảng cách Haversine của tuyến $r$. \\
+        \hline
+        $P_C(r),P_T(r)$ & Capacity penalty và time penalty của tuyến. \\
+        \hline
+        $\lambda_C,\lambda_T$ & Hệ số trọng số của hai penalty. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+
+\subsection{Không gian nghiệm}
+
+Nếu tạm thời chưa xét điều kiện hạn chế node lặp, không gian nghiệm của một tuyến là tích Descartes:
+
+\begin{equation}
+    \Omega=C_1\times C_2\times\cdots\times C_m,
+    \qquad
+    |\Omega|=\prod_{i=1}^{m}|C_i|.
+    \label{eq:solution-space-ch3}
+\end{equation}
+
+Không gian này khác với không gian hoán vị của TSP. Mỗi gene chỉ được chọn trong tập ứng viên gắn với vị trí của nó, trong khi cùng một node có thể thuộc nhiều tập ứng viên nếu các vị trí lịch sử cùng vùng. Với tuyến chỉ có hai node, $m=0$ và không có quyết định trung gian. Với tuyến có ba node, mô hình có thể thay node trung gian nhưng baseline Nearest Neighbor không thể thay đổi thứ tự vì chỉ có một node để sắp xếp.
+
+
+\subsection{Hàm mục tiêu}
+
+Tổng khoảng cách của tuyến được xác định bằng tổng khoảng cách giữa các cặp node liên tiếp:
+
+\begin{equation}
+    D(r)=\sum_{j=0}^{m}d(u_j,u_{j+1}),
+    \quad
+    (u_0,u_1,\ldots,u_{m+1})=(v_s,x_1,\ldots,x_m,v_t).
+    \label{eq:route-distance-ch3}
+\end{equation}
+
+Trong đó $d(\cdot,\cdot)$ là khoảng cách Haversine được trình bày tại Chương~\ref{chapter:BasedKnowledge}. Với biến thể có xét vận hành, capacity penalty được tính theo mức vượt tương đối so với năng lực đại diện $\widehat{C}_v$:
+
+\begin{equation}
+    P_C(r)=\sum_{v\in r:\widehat{C}_v>0}
+    \frac{\max(0,q-\widehat{C}_v)}{\widehat{C}_v},
+    \label{eq:capacity-penalty-ch3}
+\end{equation}
+
+trong đó $q$ là số lượng đơn của bản ghi đang được tối ưu. Thời gian ước lượng của tuyến gồm thời gian chờ tại node và thời gian di chuyển trên cạnh có hướng:
+
+\begin{equation}
+    \widehat{T}(r)=
+    \sum_{v\in r}\widehat{W}(v)
+    +\sum_{j=0}^{m}\widehat{T}_{E}(u_j,u_{j+1}).
+    \label{eq:estimated-route-time-ch3}
+\end{equation}
+
+Với ngưỡng $T_{\mathrm{lim}}>0$, time penalty là:
+
+\begin{equation}
+    P_T(r)=
+    \frac{\max\left(0,\widehat{T}(r)-T_{\mathrm{lim}}\right)}{T_{\mathrm{lim}}}.
+    \label{eq:time-penalty-ch3}
+\end{equation}
+
+Hàm đánh giá cần cực tiểu hóa có dạng cộng có trọng số:
+
+\begin{equation}
+    F(r)=D(r)+\lambda_C P_C(r)+\lambda_T P_T(r).
+    \label{eq:fitness-ch3}
+\end{equation}
+
+Cách xây dựng penalty này kế thừa nguyên lý đưa mức vi phạm vào hàm mục tiêu của tối ưu có ràng buộc \cite{coello2002}. Khi $\lambda_C=\lambda_T=0$, hàm đánh giá trở về bài toán tối thiểu hóa khoảng cách. Hai penalty là đại lượng không thứ nguyên, trong khi $D(r)$ mang đơn vị quy ước của phép tính khoảng cách; vì vậy các hệ số $\lambda_C$ và $\lambda_T$ chỉ thể hiện mức đánh đổi trong mô hình, không phải chi phí tiền tệ.
+
+
+\subsection{Các điều kiện và ràng buộc}
+
+Các điều kiện được mã hóa trực tiếp trong representation có thể viết như sau:
+
+\begin{align}
+    r_0 &= v_s,                                                    \label{eq:fixed-start-ch3}\\
+    r_{m+1} &= v_t,                                                \label{eq:fixed-end-ch3}\\
+    x_i &\in C_i, \qquad i=1,2,\ldots,m.                          \label{eq:regional-candidate-ch3}
+\end{align}
+
+Số vị trí trung gian $m$ không thay đổi trong một lần tối ưu. Điều kiện về vùng và hai đầu mút là hard constraints của cách biểu diễn. Capacity và thời gian là soft constraints được phản ánh qua penalty. Điều kiện các node trung gian đôi một khác nhau là mục tiêu của cơ chế khởi tạo và repair, nhưng chưa phải ràng buộc cứng được bảo đảm trong mọi trường hợp.
+
+
+\subsection{Đầu vào và đầu ra của mô hình}
+
+Đầu vào của một lần tối ưu gồm tuyến lịch sử, thông tin vùng và tọa độ của node, số lượng đơn của bản ghi, các lookup vận hành và bộ tham số thuật toán. Đầu ra gồm tuyến đề xuất, khoảng cách, các thành phần penalty và giá trị hàm đánh giá. Để phục vụ so sánh, pipeline đồng thời giữ lại tuyến lịch sử và kết quả Nearest Neighbor với hai đầu mút cố định. Bài toán không trả về lịch phương tiện, tần suất chuyến, chi phí tiền tệ hay bảo đảm SLA vì các biến này không được mô hình hóa trong dữ liệu hiện tại.
+
+
+\section{Nguồn gốc và đặc điểm dữ liệu}
+
+\subsection{Nguồn gốc và phương pháp thu thập}
+
+Dữ liệu nghiên cứu được trích xuất từ lịch sử vận hành middle-mile của một nhà cung cấp dịch vụ logistics thương mại điện tử. Trước khi được sử dụng trong luận văn, mã node, tọa độ, thời gian và số lượng đơn đã trải qua quy trình biến đổi. Vì lý do bảo mật, luận văn không công bố tên doanh nghiệp, mã cơ sở gốc hoặc vị trí thực của các node.
+
+Mỗi dòng trong bảng tuyến là một bản ghi tuyến đã được tổng hợp, gồm chuỗi node, các trường thời gian chờ theo vị trí, các trường thời gian di chuyển giữa vị trí liên tiếp và số lượng đơn. Bảng node cung cấp thông tin tham chiếu về mã node, tọa độ đã biến đổi và vùng. Hai bảng được liên kết bằng mã node đã mã hóa.
+
+
+\subsection{Cấu trúc các bảng dữ liệu}
+
+Bộ dữ liệu gồm 920.523 bản ghi tuyến và 979 node logistics. Bảng~\ref{tab:data-files-ch3} mô tả hai tệp đầu vào chính.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Cấu trúc các tệp dữ liệu đầu vào}
+    \label{tab:data-files-ch3}
+    \begin{tabular}{|p{0.25\textwidth}|p{0.16\textwidth}|p{0.47\textwidth}|}
+        \hline
+        \textbf{Tệp dữ liệu} & \textbf{Số dòng} & \textbf{Nội dung chính} \\
+        \hline
+        Bảng tuyến & 920.523 & Tuyến, năm trường waiting time, bốn trường travel time và \texttt{order\_amount}. \\
+        \hline
+        Bảng node & 979 & \texttt{logistic\_node}, \texttt{latlong} và \texttt{region}. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Mô tả các thuộc tính}
+
+Bảng~\ref{tab:route-dictionary-ch3} trình bày từ điển dữ liệu ở mức nhóm biến. Các vị trí được đặt tên từ first-mile, qua tối đa ba SOC, đến last-mile. Do tuyến có độ dài khác nhau, một số cột SOC và cạnh tương ứng không tồn tại về mặt cấu trúc đối với tuyến ngắn.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Từ điển dữ liệu của bảng tuyến}
+    \label{tab:route-dictionary-ch3}
+    \begin{tabular}{|p{0.23\textwidth}|p{0.11\textwidth}|p{0.29\textwidth}|p{0.23\textwidth}|}
+        \hline
+        \textbf{Trường hoặc nhóm trường} & \textbf{Kiểu dữ liệu} & \textbf{Ý nghĩa} & \textbf{Vai trò} \\
+        \hline
+        \texttt{logistic\_node} & Chuỗi & Mã node đã thay thế. & Khóa liên kết hai bảng. \\
+        \hline
+        \texttt{latlong} & Chuỗi tọa độ & Cặp tọa độ đã biến đổi. & Tính distance proxy. \\
+        \hline
+        \texttt{region} & Phân loại & Vùng Bắc, Trung hoặc Nam. & Xây dựng tập ứng viên. \\
+        \hline
+        \texttt{route} & Chuỗi danh sách & Danh sách mã node theo thứ tự di chuyển. & Xác định tuyến lịch sử và hai đầu mút. \\
+        \hline
+        \texttt{avg\_waiting\_time\_*} & Số thực & Thời gian chờ trung bình tại FM, SOC1, SOC2, SOC3 và LM. & Ước lượng thời gian tại node. \\
+        \hline
+        \texttt{avg\_travel\_time\_*} & Số thực & Thời gian di chuyển trung bình trên bốn chặng liên tiếp. & Ước lượng thời gian cạnh có hướng. \\
+        \hline
+        \texttt{order\_amount} & Số nguyên & Số lượng đơn gắn với bản ghi tuyến. & Ước lượng capacity và penalty. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Bảng node gồm ba trường. \texttt{logistic\_node} là mã đã thay thế; \texttt{latlong} là cặp tọa độ đã biến đổi; \texttt{region} nhận một trong ba giá trị \texttt{north}, \texttt{middle} và \texttt{south}. Theo tiền tố mã hóa, dữ liệu có 28 node loại SOC và 951 node loại HUB. Đây là nhãn loại được suy ra từ quy tắc đặt mã, không phải một ontology đầy đủ về chức năng vận hành của cơ sở.
+
+
+\subsection{Mã hóa và bảo mật dữ liệu}
+
+Quy trình chuẩn bị dữ liệu sử dụng phép ánh xạ một--một từ mã node gốc sang mã thay thế:
+
+\begin{equation}
+    f:V\rightarrow V',
+    \label{eq:node-pseudonymization-ch3}
+\end{equation}
+
+trong đó mã SOC và HUB được thay lần lượt bằng tiền tố \texttt{S} và \texttt{H} kèm chuỗi số. Về thuật ngữ, đây là giả danh hóa mã định danh; nếu bảng ánh xạ còn tồn tại thì dữ liệu không nên được tuyên bố là ẩn danh tuyệt đối \cite{garfinkel2023}.
+
+Tọa độ gốc $\mathbf{p}$ được biến đổi theo một phép affine kết hợp nhiễu:
+
+\begin{equation}
+    \mathbf{p}'=\alpha R(\theta)\mathbf{p}+\mathbf{t}+\boldsymbol{\varepsilon},
+    \label{eq:coordinate-transform-ch3}
+\end{equation}
+
+trong đó:
+
+\begin{equation}
+    R(\theta)=
+    \begin{bmatrix}
+        \cos\theta & -\sin\theta\\
+        \sin\theta & \cos\theta
+    \end{bmatrix},
+    \quad
+    \alpha\sim U(0{,}8;1{,}2),
+    \quad
+    \theta\sim U(0;2\pi),
+    \quad
+    \boldsymbol{\varepsilon}\sim\mathcal{N}(\mathbf{0},0{,}001^2I).
+    \label{eq:coordinate-transform-parameters-ch3}
+\end{equation}
+
+Vector $\mathbf{t}$ đại diện cho các bước tịnh tiến ngẫu nhiên và tịnh tiến cuối nhằm đưa tọa độ về miền dương. Các trường thời gian được nhân với nhiễu Gaussian có trung bình 1 và độ lệch chuẩn 0,08, sau đó chặn dưới tại 0. Số lượng đơn được nhân với nhiễu Gaussian có trung bình 1 và độ lệch chuẩn 0,05, làm tròn và chặn dưới tại 1.
+
+Các phép biến đổi trên làm giảm khả năng suy ngược trực tiếp vị trí và giá trị vận hành gốc, đồng thời giữ lại một phần quan hệ tương đối phục vụ thực nghiệm. Tuy nhiên, chúng không cung cấp một bảo đảm riêng tư hình thức và có thể làm thay đổi khoảng cách, phân phối hoặc quan hệ giữa các biến \cite{garfinkel2023}. Đặc biệt, kết quả Haversine trên tọa độ biến đổi chỉ là \textit{distance proxy} nhất quán trong bộ dữ liệu nghiên cứu; không được diễn giải như khoảng cách đường bộ hay vị trí địa lý thực của mạng lưới.
+
+
+\subsection{Đánh giá chất lượng dữ liệu}
+
+Chất lượng dữ liệu được xem xét theo các khía cạnh đầy đủ, nhất quán, hợp lệ và duy nhất, phù hợp với cách tiếp cận mô hình chất lượng dữ liệu \cite{iso25012}. Kết quả kiểm tra chính được trình bày trong Bảng~\ref{tab:data-quality-ch3}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Kết quả kiểm tra chất lượng dữ liệu}
+    \label{tab:data-quality-ch3}
+    \begin{tabular}{|p{0.44\textwidth}|p{0.16\textwidth}|p{0.25\textwidth}|}
+        \hline
+        \textbf{Chỉ tiêu} & \textbf{Giá trị} & \textbf{Nhận xét} \\
+        \hline
+        Bản ghi tuyến đầu vào & 920.523 & Không thiếu trường \texttt{route}. \\
+        \hline
+        Tuyến hợp lệ có ít nhất hai node & 919.366 & Chiếm khoảng 99,87\%. \\
+        \hline
+        Tuyến rỗng sau khi phân tích chuỗi & 2 & Bị loại khỏi tập tối ưu. \\
+        \hline
+        Tuyến chỉ có một node & 1.155 & Bị loại khỏi tập tối ưu. \\
+        \hline
+        Dòng trùng hoàn toàn trong bảng tuyến & 0 & Không phát hiện. \\
+        \hline
+        Node trong bảng tham chiếu & 979 & Không trùng mã, không thiếu tọa độ hoặc vùng. \\
+        \hline
+        Node xuất hiện trong tuyến nhưng thiếu lookup & 0 & Hai bảng liên kết đầy đủ theo mã node. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Các trường thời gian có mức thiếu khác nhau. Waiting time tại FM, SOC1, SOC2, SOC3 và LM lần lượt thiếu 26.126, 6.792, 200.834, 643.617 và 6.288 quan sát. Bốn trường travel time lần lượt thiếu 27.212, 176.782, 632.495 và 643.648 quan sát. Tỷ lệ thiếu cao ở SOC2, SOC3 và các chặng sau chủ yếu gắn với việc tuyến ngắn không có các vị trí này; ngoài phần thiếu cấu trúc, vẫn tồn tại quan sát thiếu tại các vị trí có thể xuất hiện. Vì vậy, dữ liệu thiếu không được điền bằng một hằng số duy nhất ngay từ đầu mà được xử lý theo ngữ cảnh khi tổng hợp thời gian và xây dựng lookup.
+
+
+\section{Phân tích khám phá dữ liệu}
+
+Phân tích khám phá dữ liệu nhằm nhận diện cấu trúc, phân phối và các trường hợp bất thường trước khi xây dựng mô hình \cite{tukey1977}. Các thống kê trong mục này được tính trên dữ liệu đã biến đổi. Đối với khoảng cách, chỉ các tuyến hợp lệ và có đầy đủ tọa độ mới được sử dụng; đối với thời gian, các thành phần hiện hữu được cộng theo từng bản ghi và giá trị thiếu được bỏ qua trong phép tổng hợp.
+
+
+\subsection{Kích thước và thống kê tổng quan}
+
+Sau bước kiểm tra tính hợp lệ, 919.366 tuyến được giữ lại. Tập dữ liệu bao phủ toàn bộ 979 node trong bảng tham chiếu. Bảng~\ref{tab:general-eda-ch3} trình bày một số thống kê tổng quát.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Thống kê tổng quát của dữ liệu phân tích}
+    \label{tab:general-eda-ch3}
+    \begin{tabular}{|p{0.44\textwidth}|p{0.17\textwidth}|p{0.22\textwidth}|}
+        \hline
+        \textbf{Chỉ tiêu} & \textbf{Trung bình} & \textbf{Trung vị} \\
+        \hline
+        Khoảng cách tuyến theo tọa độ biến đổi & 563,21 & 519,46 \\
+        \hline
+        Số lượng đơn mỗi bản ghi & 74,31 & 7 \\
+        \hline
+        Tổng thời gian quan sát của tuyến (ngày) & 2,37 & 2,44 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Chênh lệch lớn giữa trung bình và trung vị của \texttt{order\_amount} cho thấy phân phối lệch phải mạnh. Giá trị lớn nhất đạt 379.181 đơn, trong khi tứ phân vị thứ nhất và thứ ba lần lượt là 2 và 36. Đặc điểm này là cơ sở để sử dụng phân vị thay vì trung bình đơn giản khi ước lượng capacity proxy.
+
+
+\subsection{Phân bố số node trong tuyến}
+
+Bảng~\ref{tab:route-length-ch3} cho thấy tuyến bốn và năm node chiếm phần lớn dữ liệu. Tổng cộng 725.088 bản ghi thuộc hai nhóm này, tương đương khoảng 78,77\% toàn bộ bảng tuyến.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Phân bố số node trên tuyến}
+    \label{tab:route-length-ch3}
+    \begin{tabular}{|c|r|p{0.45\textwidth}|}
+        \hline
+        \textbf{Số node} & \textbf{Số tuyến} & \textbf{Ý nghĩa đối với tái cấu trúc} \\
+        \hline
+        0 & 2 & Tuyến rỗng, không hợp lệ. \\
+        \hline
+        1 & 1.155 & Không xác định được hai đầu mút. \\
+        \hline
+        2 & 3.106 & Không có node trung gian. \\
+        \hline
+        3 & 191.172 & Có một vị trí trung gian. \\
+        \hline
+        4 & 465.338 & Có hai vị trí trung gian. \\
+        \hline
+        5 & 259.750 & Có ba vị trí trung gian. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Độ dài tuyến nhỏ làm cho từng instance riêng lẻ có không gian quyết định tương đối nhỏ, nhưng số lượng instance rất lớn tạo áp lực về tổng thời gian xử lý. Đây là lý do thiết kế thực nghiệm cần quan tâm đồng thời chất lượng tuyến và throughput trên toàn bộ dữ liệu.
+
+
+\subsection{Phân bố node theo region}
+
+Trong 979 node, miền Bắc có 389 node, miền Trung có 256 node và miền Nam có 334 node. Tương ứng, ba vùng chiếm khoảng 39,73\%, 26,15\% và 34,12\% tổng số node. Đối với 919.366 tuyến hợp lệ, 581.171 tuyến có đầu và cuối khác vùng; 338.195 tuyến có hai đầu mút cùng vùng. Nhóm liên vùng chiếm khoảng 63,22\%, cho thấy nhiều bản ghi bao phủ các hành trình dài trong không gian tọa độ đã biến đổi.
+
+Phân bố node không đồng đều giữa các vùng làm cho kích thước tập ứng viên $C_i$ khác nhau. Tuy nhiên, số node trong vùng không phản ánh trực tiếp số ứng viên có ý nghĩa vận hành, vì mô hình hiện tại chưa lọc theo loại cơ sở, lane khả dụng hoặc lịch kết nối.
+
+
+\subsection{Phân bố khoảng cách tuyến lịch sử}
+
+Khoảng cách được tính bằng công thức Haversine với bán kính $R=6.371$ km như trong mã nguồn \cite{sinnott1984}. Trên 919.366 tuyến hợp lệ, giá trị trung bình là 563,21; độ lệch chuẩn 421,65; tứ phân vị thứ nhất 154,01; trung vị 519,46; tứ phân vị thứ ba 970,46; và giá trị lớn nhất 3.652,63.
+
+Các con số trên được biểu diễn theo đơn vị đầu ra của công thức Haversine, nhưng đầu vào là tọa độ đã quay, co giãn, tịnh tiến và làm nhiễu. Vì vậy, chúng chỉ cho phép so sánh tương đối trong cùng tập dữ liệu. Luận văn không sử dụng các giá trị này để suy ra số kilômét đường bộ, nhiên liệu hoặc chi phí vận hành thực tế.
+
+
+\subsection{Phân tích thời gian vận chuyển và xử lý}
+
+Tổng thời gian quan sát được xây dựng bằng tổng các trường waiting time và travel time hiện hữu. Trung bình phần thời gian xử lý là 103.393,67 giây, trong khi phần thời gian di chuyển là 101.337,98 giây. Hai thành phần có quy mô tương đương ở mức trung bình, cho thấy việc chỉ tối ưu khoảng cách có thể bỏ qua một phần đáng kể thời gian phát sinh tại node.
+
+Khi phân nhóm theo độ dài tuyến, thời gian trung bình tăng từ 0,60 ngày ở tuyến hai node lên 1,11 ngày ở tuyến ba node, 2,33 ngày ở tuyến bốn node và 3,40 ngày ở tuyến năm node. Xu hướng này phù hợp với việc tuyến dài hơn có nhiều chặng di chuyển và nhiều vị trí chờ hơn. Tuy vậy, các tổng thời gian được tính từ trường quan sát đã biến đổi và có thiếu dữ liệu; chúng không nên được hiểu là SLA chính thức.
+
+
+\subsection{Phân tích tải đơn hàng}
+
+Phân phối số lượng đơn có trung vị 7, trung bình 74,31 và độ lệch chuẩn 508,35. Độ lệch lớn cùng giá trị cực đại 379.181 cho thấy một số ít bản ghi có mức tải cao hơn đáng kể so với phần lớn dữ liệu. Nếu dùng trung bình của node làm đại diện năng lực, các quan sát cực trị có thể kéo mức ước lượng lên cao. Vì vậy, luận văn sử dụng phân vị 95\% theo node, sau đó bổ sung hệ số dự phòng, để xây dựng một ngưỡng thực nghiệm ổn định hơn.
+
+
+\subsection{Phân tích vai trò của HUB và SOC}
+
+Theo quy tắc tiền tố, bảng tham chiếu gồm 951 HUB và 28 SOC. Tuy số SOC ít, số lượt xuất hiện của SOC trên các tuyến hợp lệ đạt 1.923.948, cao hơn 1.815.882 lượt của HUB. Kết quả này phản ánh việc một số SOC được lặp lại trên nhiều tuyến và thường đảm nhiệm các vị trí trung gian.
+
+Phân tích vị trí tương đối cho thấy SOC tập trung quanh phần giữa tuyến, trong khi HUB xuất hiện nhiều tại hai đầu mút. Tuy nhiên, tiền tố không áp đặt một hard constraint về vị trí: dữ liệu vẫn có thể chứa SOC ở đầu--cuối hoặc HUB ở vị trí trung gian. Do đó, phân loại này được dùng để mô tả và kiểm tra, không được dùng thay thế hoàn toàn cho quy tắc nghiệp vụ.
+
+
+\subsection{Phân tích bottleneck}
+
+Trong nghiên cứu này, một node được xem là ứng viên điểm nghẽn khi đồng thời có tần suất xuất hiện lớn, waiting time cao hoặc thường tiếp nhận các bản ghi có số lượng đơn lớn. Phân tích tần suất cho thấy các node xuất hiện nhiều nhất đều thuộc nhóm SOC, trong đó các mã \texttt{S005368885}, \texttt{S004290908}, \texttt{S009191933}, \texttt{S020191819} và \texttt{S017172920} nằm trong nhóm dẫn đầu.
+
+Waiting time trung bình trên các quan sát SOC là 29.707,17 giây, cao hơn mức 22.144,49 giây của HUB. Chênh lệch này là tín hiệu để xem xét vai trò xử lý của SOC khi thiết kế penalty. Tuy nhiên, đây chưa phải bằng chứng quan hệ nhân quả: waiting time còn có thể chịu ảnh hưởng của độ dài tuyến, vị trí, thời điểm, mức tải và thiếu dữ liệu. Vì vậy, kết quả được sử dụng để sàng lọc và xây dựng giả thuyết, không dùng để kết luận một node cụ thể chắc chắn gây tắc nghẽn.
+
+
+\subsection{Phân tích mối quan hệ giữa các biến}
+
+Khoảng cách và tổng thời gian đều tăng theo độ dài tuyến. Khoảng cách trung bình lần lượt là 45,31; 130,75; 624,51 và 777,89 đối với tuyến từ hai đến năm node. Cùng lúc, thời gian trung bình tăng theo xu hướng đã nêu ở Mục trước. Kết quả này cho thấy số vị trí trung gian là một biến phân tầng quan trọng khi so sánh hiệu quả mô hình.
+
+Dữ liệu cũng gợi ý thời gian xử lý và thời gian di chuyển đóng góp ở mức tương đương vào tổng thời gian trung bình. Tuy nhiên, luận văn không suy ra quan hệ tuyến tính hoặc quan hệ nhân quả chỉ từ các thống kê nhóm. Để khẳng định tương quan giữa số lượng đơn, waiting time và khoảng cách cần kiểm soát độ dài tuyến, vùng và cơ chế thiếu dữ liệu; nội dung đó nằm ngoài phạm vi mô hình hiện tại.
+
+
+\subsection{Đánh giá sơ bộ dư địa cải thiện bằng Nearest Neighbor}
+
+Nearest Neighbor với hub đầu--cuối cố định được chạy như một baseline sơ bộ. Thuật toán chỉ sắp xếp lại các node trung gian đã có trong tuyến lịch sử, không lựa chọn node thay thế. Mức cải thiện tương đối của một tuyến được tính bởi:
+
+\begin{equation}
+    I_{NN}(r)=
+    \frac{D(r^H)-D(r^{NN})}{D(r^H)}\times 100\%,
+    \label{eq:nn-improvement-ch3}
+\end{equation}
+
+với điều kiện $D(r^H)>0$. Kết quả tổng hợp được trình bày trong Bảng~\ref{tab:nn-preliminary-ch3}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Kết quả sơ bộ của Nearest Neighbor với hai đầu mút cố định}
+    \label{tab:nn-preliminary-ch3}
+    \begin{tabular}{|p{0.52\textwidth}|r|}
+        \hline
+        \textbf{Chỉ tiêu} & \textbf{Giá trị} \\
+        \hline
+        Số tuyến hợp lệ được đánh giá & 919.366 \\
+        \hline
+        Số tuyến có khoảng cách giảm & 146.360 \\
+        \hline
+        Tỷ lệ tuyến có khoảng cách giảm & 15,92\% \\
+        \hline
+        Khoảng cách lịch sử trung bình & 563,21 \\
+        \hline
+        Khoảng cách Nearest Neighbor trung bình & 561,09 \\
+        \hline
+        Mức giảm tuyệt đối trung bình & 2,13 \\
+        \hline
+        Mức cải thiện tương đối trung bình & 0,12\% \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Tuyến hai và ba node không có dư địa sắp xếp lại nên mức cải thiện bằng 0. Đối với tuyến bốn node, 8,42\% số tuyến được cải thiện; đối với tuyến năm node, tỷ lệ này là 41,26\%. Mức cải thiện tuyệt đối trung bình ở hai nhóm lần lượt là 0,05 và 7,44 đơn vị khoảng cách. Điều này cho thấy lợi ích của heuristic tăng khi số node trung gian lớn hơn.
+
+Kết quả Nearest Neighbor không phải \textit{optimality gap}, vì thuật toán không cung cấp cận dưới hoặc nghiệm tối ưu đã biết. Quyết định tham lam cũng có thể làm tuyến xấu đi \cite{rosenkrantz1977}; trong dữ liệu, mức thay đổi cực tiểu là $-914{,}64$ đơn vị khoảng cách. Vì vậy, baseline này vừa cung cấp một đường so sánh có chi phí thấp, vừa chỉ ra nhu cầu sử dụng phương pháp tìm kiếm rộng hơn và phân tích riêng các trường hợp suy giảm.
+
+
+\section{Tiền xử lý và xây dựng dữ liệu cho mô hình}
+
+\subsection{Parse và chuẩn hóa tuyến}
+
+Trường \texttt{route} và \texttt{latlong} được lưu dưới dạng chuỗi biểu diễn danh sách. Quy trình nạp dữ liệu sử dụng phép phân tích literal an toàn, loại bỏ chuỗi rỗng và chuẩn hóa từng mã node. Các giá trị tọa độ có biểu diễn dạng \texttt{np.float64(...)} được đưa về số thực trước khi tạo tuple. Bản ghi không phân tích được được trả về danh sách hoặc tọa độ rỗng để pipeline có thể gắn cờ thay vì dừng toàn bộ quá trình.
+
+
+\subsection{Xử lý thiếu và bất thường}
+
+Tọa độ và vùng được kiểm tra bằng lookup; kết quả đối chiếu cho thấy toàn bộ node xuất hiện trong tuyến đều có thông tin tham chiếu. Đối với các trường thời gian, phép tổng hợp lịch sử bỏ qua giá trị thiếu thay vì mặc định coi chúng bằng một quan sát bằng 0. Khi dự báo thời gian của tuyến mới, giá trị thiếu ở cấp node hoặc cạnh được xử lý bằng các fallback thống kê trình bày tại Mục~\ref{subsec:time-lookups-ch3}.
+
+Các quan sát \texttt{order\_amount} không bị thiếu và có giá trị tối thiểu bằng 1 sau biến đổi. Do phân phối lệch mạnh, dữ liệu không bị cắt ngọn trong bước tiền xử lý chính; ảnh hưởng của cực trị được giảm thông qua cách ước lượng capacity bằng phân vị.
+
+\subsection{Lọc tuyến hợp lệ}
+
+Một tuyến được xem là hợp lệ cho thực nghiệm khi chứa ít nhất hai node, qua đó xác định được hub đầu và hub cuối. Trong 920.523 bản ghi đầu vào, 919.366 tuyến được giữ lại và 1.157 tuyến bị loại, gồm 2 tuyến rỗng và 1.155 tuyến chỉ có một node. Bộ lọc được áp dụng trước khi tính khoảng cách, chạy Nearest Neighbor và chạy các biến thể GA.
+
+
+\subsection{Xây dựng location lookup và region lookup}
+
+Hai lookup nền tảng được tạo từ bảng node:
+
+\begin{itemize}
+    \item \texttt{location\_lookup}: ánh xạ mã node sang cặp tọa độ đã biến đổi;
+    \item \texttt{region\_lookup}: ánh xạ mã node sang một trong ba vùng.
+\end{itemize}
+
+\subsection{Xây dựng tập candidate theo region}
+
+Từ các lookup trên, tập ứng viên tại từng vị trí trung gian được tạo theo Phương trình~\eqref{eq:candidate-set-ch3}. Hub đầu và hub cuối được loại khỏi ứng viên. Cấu trúc theo vị trí cho phép giữ nguyên mẫu vùng của tuyến lịch sử, đồng thời mở rộng lựa chọn ra ngoài các node vốn có trong tuyến.
+
+
+\subsection{Ước lượng node capacity}
+
+Do dữ liệu không chứa công suất thiết kế của từng cơ sở, luận văn xây dựng năng lực xử lý đại diện từ lịch sử. Với node $v$, gọi $Q_{0.95}(q\mid v\in r^H)$ là phân vị 95\% của \texttt{order\_amount} trên các bản ghi có tuyến đi qua $v$. Capacity proxy được xác định bởi:
+
+\begin{equation}
+    \widehat{C}_v=1{,}10\times Q_{0.95}(q\mid v\in r^H).
+    \label{eq:capacity-proxy-ch3}
+\end{equation}
+
+Phân vị 95\% hạn chế ảnh hưởng của một số quan sát cực lớn so với phép lấy cực đại, trong khi hệ số 1,10 tạo biên dự phòng 10\%. Đại lượng này mô tả mức tải cao từng quan sát tại node, không phải công suất vật lý theo giờ, ca hoặc ngày. Do đó, capacity penalty chỉ được diễn giải như tín hiệu rủi ro tương đối trong dữ liệu lịch sử.
+
+
+\subsection{Ước lượng travel time và waiting time}
+\label{subsec:time-lookups-ch3}
+
+Thời gian chờ của node được ước lượng bằng trung bình các waiting time gắn với node đó ở vị trí quan sát tương ứng. Thời gian di chuyển của cạnh có hướng $(u,v)$ được ước lượng bằng trung bình travel time lịch sử của các lần chuyển trực tiếp từ $u$ sang $v$. Việc giữ hướng của cạnh cho phép hai chiều di chuyển có giá trị khác nhau khi dữ liệu quan sát thể hiện sự khác biệt.
+
+Nếu một node chưa có waiting time hợp lệ, mô hình dùng trung vị của các trung bình waiting time đã quan sát làm giá trị mặc định. Nếu một cạnh chưa có travel time, thời gian được ước lượng từ khoảng cách Haversine nhân với hệ số giây trên mỗi đơn vị khoảng cách. Hệ số này là trung vị của tỷ số travel time trên khoảng cách đối với các cạnh lịch sử có dữ liệu hợp lệ; nếu hoàn toàn không ước lượng được, mã nguồn sử dụng giá trị mặc định 180 giây trên mỗi đơn vị khoảng cách.
+
+Gọi $T^H$ là tổng waiting time và travel time quan sát của tuyến lịch sử. Ngưỡng thời gian của từng bản ghi được đặt bằng:
+
+\begin{equation}
+    T_{\mathrm{lim}}=1{,}10\times T^H.
+    \label{eq:time-limit-ch3}
+\end{equation}
+
+Ngưỡng này tạo biên dự phòng 10\% so với lịch sử và được dùng trong Phương trình~\eqref{eq:time-penalty-ch3}. Đây là ngưỡng thực nghiệm tương đối, không phải time window hoặc SLA do doanh nghiệp công bố. Các lookup được ước lượng từ dữ liệu lịch sử đã biến đổi; vì vậy kết quả chỉ phản ánh những mẫu có trong tập dữ liệu và có thể bị lệch đối với node hoặc cạnh ít được quan sát.
+
+
+\section{Kết chương}
+
+Chương này đã phát biểu bài toán tái cấu trúc tuyến middle-mile dưới dạng lựa chọn các node trung gian theo vùng, với hai hub đầu--cuối và số vị trí trung gian được giữ cố định. Không gian nghiệm khác với bài toán hoán vị thuần túy vì mỗi vị trí có một tập ứng viên riêng. Hàm đánh giá kết hợp khoảng cách với capacity penalty và time penalty; trong đó hai penalty được xây dựng từ đại lượng đại diện lịch sử chứ không phải ràng buộc vận hành đầy đủ.
+
+Phân tích dữ liệu cho thấy bộ dữ liệu có quy mô lớn nhưng từng tuyến ngắn, phân phối số lượng đơn lệch mạnh và thời gian xử lý tại node đóng góp đáng kể vào tổng thời gian. Nearest Neighbor chỉ cải thiện một phần các tuyến, đặc biệt phát huy rõ hơn ở nhóm năm node, nhưng không bảo đảm tốt hơn tuyến lịch sử. Các kết quả này cung cấp cơ sở cho việc xây dựng các baseline, cài đặt thuật toán di truyền, hiệu chỉnh tham số và đánh giá trade-off trong chương thực nghiệm tiếp theo.

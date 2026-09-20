@@ -28,6 +28,50 @@ Generated result files:
 
 Large raw and processed data files are ignored by Git.
 
+## Full EDA notebook
+
+Open `notebooks/full_eda_analysis.ipynb` and select the `route_optimize` Python
+kernel, then **Run All** and save. This notebook recomputes statistics directly
+from both raw CSVs and displays tables and plots inline. All parsing, distance,
+EDA calculations and chart-style helpers are defined inside the notebook;
+it does not import any project modules or require the `src` directory.
+Each of the 23 figures has its own editable code cell with explicit plotting
+commands and `figsize`. After running the data-preparation cells once, edit
+and rerun an individual figure cell without rerunning the entire analysis.
+The analysis is organized around eight explicit EDA questions. Every figure
+is labelled with its question ID; each section ends with a data-computed answer,
+evidence references and interpretation limits. Multi-field surveys use grids:
+nine timing fields, three key distributions, grouped operational metrics and
+four scatter relationships. The final `tables/eda_question_answers.csv`
+collects all eight answers for thesis drafting.
+The older
+`full_eda_report.ipynb` is retained as the legacy report viewer.
+
+```powershell
+.\route_optimize\Scripts\python.exe -m pip install -r requirements-eda.txt
+.\route_optimize\Scripts\python.exe experiments/execute_eda_notebook.py
+```
+
+The execution command saves all cell outputs in the notebook. Publication
+assets are exported to `data/processed/eda_full_notebook/`: CSV tables, PNG
+figures at 300 DPI, SVG figures, and a run manifest with input/style SHA-256,
+package versions and seed. Figures follow `docs/chart_style_skills.md` using
+the palette and style helpers embedded in the notebook. The pastel fill/stroke
+palette keeps North blue, Central orange and South green consistent across
+regional figures, with purple for extra categories. Bars, histograms and scatter
+have matching strokes for contrast. Fonts prefer Helvetica, Arial, Aptos, then
+DejaVu Sans; base text is 14 pt, titles 20 pt and axis labels 15 pt.
+Full-data statistics are not sampled;
+only scatter plots use a reproducible sample (50,000 rows, seed 42).
+
+`WAITING_MAPPING` defaults to the optimizer's positional convention. The
+notebook also audits the named FM/SOC/LM convention, since short routes can
+otherwise attach the wrong waiting-time column to the final hub. The EDA
+does not change the optimizer or silently treat missing time as zero.
+After rerunning selected figures, rerun the last notebook cell to refresh the
+manifest. Figure assets are tracked by filename, so repeated edits do not
+inflate the figure count.
+
 ## Setup
 
 ```powershell
