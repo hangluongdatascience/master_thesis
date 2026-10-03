@@ -1,68 +1,48 @@
-% [x] Nội dung được đối chiếu với toàn bộ pipeline tại src/, experiments/,
-%     notebooks/, logs/ và các output trong data/processed/.
-% [x] Cấu hình quick, tuning, deep và full được lấy từ mã nguồn thực tế.
-% [x] Các khóa trích dẫn được đồng bộ với overleaf/references.bib.
-%
-% TODO TRƯỚC KHI NỘP:
-% 1. Xác nhận CPU/RAM và phiên bản thư viện dưới đây đúng với máy đã chạy full
-%    experiment; log hiện chỉ ghi nhận 20 logical CPUs và 4 workers.
-% 2. Khi lập bảng kết quả ở Chương 5, lọc Historical/Nearest Neighbor về cùng
-%    919.366 valid routes để so sánh công bằng với GA.
-% 3. Thống nhất xử lý improvement_pct khi original_distance bằng 0 giữa baseline
-%    (hiện gán 0) và GA (hiện để thiếu).
-% 4. Tạo các hình được đánh dấu TODO HÌNH bằng tone xanh hiện đại theo
-%    docs/chart_style_skills.md; ưu tiên PDF hoặc PNG 300 dpi.
-
 \chapter{PHƯƠNG PHÁP ĐỀ XUẤT VÀ THIẾT KẾ THỰC NGHIỆM}
 \label{chapter:Proposed}
 
-Chương này trình bày quy trình xây dựng và kiểm chứng phương pháp tái cấu trúc tuyến middle-mile đã được phát biểu tại Chương~\ref{chapter:RelatedWork}. Nội dung tập trung vào cách hiện thực các phương pháp đối chứng, mô hình Genetic Algorithm (GA), hàm fitness và thiết kế thực nghiệm từ mẫu 10\% đến toàn bộ dữ liệu. Các kết quả định lượng và phân tích trade-off không được kết luận tại đây mà được dành cho Chương~\ref{chapter:Experiment}.
+Chương này trình bày quy trình xây dựng và kiểm chứng phương pháp tái cấu trúc tuyến middle-mile đã được phát biểu tại Chương~\ref{chapter:Problem-analysis}. Nội dung tập trung vào cách hiện thực các phương pháp đối chứng, mô hình Genetic Algorithm (GA), hàm fitness và thiết kế thực nghiệm từ mẫu 10\% sau đó mở rộng toàn bộ dữ liệu. Các kết quả định lượng và phân tích trade-off không được kết luận tại đây mà được dành cho Chương~\ref{chapter:Experiment}.
 
-Thiết kế thực nghiệm tuân theo hai nguyên tắc. Thứ nhất, Historical và Nearest Neighbor cung cấp các mức tham chiếu có độ phức tạp thấp, trong khi GA mở rộng không gian tìm kiếm bằng cách lựa chọn node thay thế theo vùng. Thứ hai, mô hình distance-only chỉ được dùng như một ablation nhằm khảo sát mức cải thiện khoảng cách; mô hình đề xuất chính thức phải chứa cả capacity penalty và time penalty để phản ánh phát biểu bài toán của luận văn.
+Thiết kế thực nghiệm tuân theo hai nguyên tắc. Thứ nhất, Historical và \textit{NN-Historical} cung cấp các mức tham chiếu có độ phức tạp thấp; \textit{NN-Candidate} kiểm soát ảnh hưởng của tập ứng viên khi so sánh với GA; còn GA mở rộng ngân sách tìm kiếm bằng quần thể và các toán tử tiến hóa. Thứ hai, mô hình distance-only chỉ được dùng như một ablation nhằm khảo sát mức cải thiện khoảng cách; mô hình đề xuất chính thức phải chứa cả capacity penalty và time penalty để phản ánh phát biểu bài toán của luận văn.
 
 
 \section{Quy trình nghiên cứu tổng thể}
 
-Quy trình nghiên cứu gồm sáu giai đoạn: chuẩn bị dữ liệu, tiền xử lý, xây dựng baseline, xây dựng GA, hiệu chỉnh trên mẫu và thực nghiệm toàn bộ. Dữ liệu tuyến và dữ liệu node được nạp, phân tích chuỗi, kiểm tra tính hợp lệ và chuyển thành các bảng tra cứu. Historical baseline và Nearest Neighbor được chạy để tạo đường so sánh. Song song với đó, GA được xây dựng từ chromosome theo vị trí, candidate set theo region và hàm fitness có penalty.
+Quy trình nghiên cứu tổng thể được chia thành sáu giai đoạn nối tiếp nhau nhằm tiến hành thử nghiệm và kiểm chứng mô hình một cách toàn diện. Ban đầu, dữ liệu được tiếp nhận và cấu trúc hóa thành các tập dữ liệu hợp lệ cùng hệ thống bảng tra cứu (lookup) phục vụ tính toán. Tiếp đó, ba phương pháp đối chứng (Historical, \textit{NN-Historical} và \textit{NN-Candidate}) cùng thuật toán Genetic Algorithm (GA) được xây dựng để thiết lập các phương án tối ưu tuyến vận chuyển. Quá trình thực nghiệm được phân tầng: mô hình trước tiên trải qua các bước kiểm tra nhanh, tinh chỉnh hệ số phạt và xác nhận sâu trên mẫu 10\%, trước khi chạy trên toàn bộ dữ liệu để thu thập kết quả đánh giá cuối cùng.
 
-Các biến thể GA được kiểm tra nhanh trên mẫu 10\% trước khi thực hiện tuning hệ số $\lambda_C$ và $\lambda_T$. Những cấu hình được lựa chọn tiếp tục được chạy sâu hơn trên cùng tập mẫu với kích thước quần thể và số thế hệ lớn hơn. Cuối cùng, cấu hình ablation, mô hình chính và cấu hình sensitivity được chạy trên toàn bộ tập tuyến hợp lệ. Kết quả được lưu ở mức từng tuyến và mức tổng hợp để phục vụ đánh giá.
+Các biến thể GA được kiểm tra nhanh trên mẫu 10\% trước khi tinh chỉnh hai tham số phạt trọng yếu ($\lambda_C, \lambda_T$). Các cấu hình phù hợp sau đó được đánh giá sâu hơn trên cùng tập mẫu với quy mô quần thể và số thế hệ lớn hơn. Cuối cùng, cấu hình ablation, mô hình chính và cấu hình sensitivity được chạy trên toàn bộ tập tuyến hợp lệ. Kết quả được lưu ở mức từng tuyến và mức tổng hợp để phục vụ đánh giá.
 
-% TODO HÌNH 4.1: Sơ đồ quy trình nghiên cứu tổng thể.
-% Nội dung đề xuất:
-% Dữ liệu -> Tiền xử lý -> {Historical, NN fixed hub, GA variants}
-% -> Quick 10% -> Lambda tuning 10% -> Deep 10% -> Full valid routes -> Đánh giá.
-% Có thể dùng flowchart ngang; nhấn màu xanh đậm cho model chính lc50-lt50.
-% Tên file gợi ý: figures/chapter4/research_pipeline.pdf
-%
-% \begin{figure}[htbp]
-%     \centering
-%     \includegraphics[width=\textwidth]{figures/chapter4/research_pipeline.pdf}
-%     \caption{Quy trình nghiên cứu và thiết kế thực nghiệm tổng thể}
-%     \label{fig:research-pipeline-ch4}
-% \end{figure}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter4/4.1.1_working_proces.png}
+    \caption{Quy trình tổng thể}
+    \label{fig:working-process-ch4}
+\end{figure}
 
-Bảng~\ref{tab:research-phases-ch4} tóm tắt đầu vào và sản phẩm của từng giai đoạn.
+Hình~\ref{fig:working-process-ch4} minh họa quy trình tổng thể; Bảng~\ref{tab:research-phases-ch4} tóm tắt các tác vụ xử lý chính cùng sản phẩm đầu ra tương ứng tại từng giai đoạn trong quy trình thực nghiệm.
 
 \begin{table}[htbp]
     \centering
-    \caption{Các giai đoạn của quy trình nghiên cứu}
+    \small % Giảm size chữ nhẹ để bảng nhìn thoáng và thanh thoát hơn
+    \caption{Các giai đoạn trong quy trình thực nghiệm}
     \label{tab:research-phases-ch4}
-    \begin{tabular}{|p{0.20\textwidth}|p{0.31\textwidth}|p{0.35\textwidth}|}
-        \hline
-        \textbf{Giai đoạn} & \textbf{Xử lý chính} & \textbf{Đầu ra} \\
-        \hline
-        Dữ liệu và tiền xử lý & Parse tuyến/tọa độ, kiểm tra hợp lệ, xây dựng lookup. & Tập 919.366 tuyến hợp lệ, location lookup, region lookup và operational lookup. \\
-        \hline
-        Baseline & Giữ nguyên tuyến hoặc sắp xếp tham lam node trung gian. & Historical và Nearest Neighbor fixed hub. \\
-        \hline
-        Xây dựng GA & Mã hóa chromosome, candidate, operator và fitness. & Bốn biến thể ablation ban đầu. \\
-        \hline
-        Quick và tuning 10\% & Kiểm tra pipeline và khảo sát hệ số penalty. & Danh sách cấu hình ứng viên. \\
-        \hline
-        Deep 10\% & Tăng population và generations cho cấu hình được chọn. & Cấu hình ablation, mô hình chính và sensitivity. \\
-        \hline
-        Full experiment & Chạy trên toàn bộ valid routes và ghi log lỗi/runtime. & Kết quả mức tuyến và summary theo mô hình. \\
-        \hline
+    \vspace{0.2cm} % Tạo khoảng nghỉ nhẹ giữa caption và bảng
+    \begin{tabular}{p{0.22\textwidth} p{0.38\textwidth} p{0.34\textwidth}}
+        \toprule
+        \textbf{Giai đoạn} & \textbf{Nội dung xử lý chính} & \textbf{Sản phẩm đầu ra} \\
+        \midrule
+        \textbf{1. Dữ liệu \& Tiền xử lý} & Bóc tách chuỗi tuyến và tọa độ; kiểm tra điều kiện hợp lệ kỹ thuật; cấu trúc hóa các bảng tra cứu. & Tập $919.366$ tuyến hợp lệ; hệ thống \textit{location lookup}, \textit{region lookup} và \textit{operational lookup}. \\[0.2cm]
+
+        \textbf{2. Xây dựng Baseline} & Giữ nguyên tuyến lịch sử hoặc áp dụng thuật toán tham lam trên tập node lịch sử và tập ứng viên. & Kết quả từ Historical, \textit{NN-Historical} và \textit{NN-Candidate}. \\[0.2cm]
+
+        \textbf{3. Xây dựng GA} & Thiết lập biểu diễn nhiễm sắc thể (\textit{chromosome}), tập ứng viên, các toán tử di truyền và hàm độ thích nghi (\textit{fitness}). & $04$ biến thể mô hình phục vụ đánh giá thành phần (\textit{ablation}). \\[0.2cm]
+
+        \textbf{4. Thử nghiệm nhanh \& Tuning 10\%} & Kiểm tra luồng thực thi (\textit{pipeline}) và khảo sát không gian tham số của các hệ số phạt (\textit{penalty}). & Danh sách các cấu hình tham số ứng viên. \\[0.2cm]
+
+        \textbf{5. Xác nhận sâu 10\%} & Mở rộng kích thước quần thể và số thế hệ cho bốn cấu hình được chọn. & Chọn $(25,75)$ làm mô hình chính sau khi đối chiếu khoảng cách và khả thi vận hành. \\[0.2cm]
+
+        \textbf{6. Thực nghiệm toàn cục} & Chạy ba cấu hình GA với cùng 10 seed; chạy \textit{NN-Candidate} một lần; kiểm tra độc lập kết quả. & Kết quả cấp tuyến, báo cáo đa seed, trạng thái khả thi và nhật ký thực thi. \\
+        \bottomrule
     \end{tabular}
 \end{table}
 
@@ -83,19 +63,24 @@ Do tuyến dự đoán trùng với tuyến lịch sử, khoảng cách dự đo
 Trong mã nguồn, Historical baseline được chạy trên toàn bộ 920.523 bản ghi. Hàm khoảng cách trả về 0 đối với tuyến có ít hơn hai node, do đó các bản ghi này vẫn có thể được ghi là chạy thành công về mặt kỹ thuật. Tuy nhiên, khi so sánh với GA, tập đánh giá chính phải được lọc về cùng 919.366 tuyến hợp lệ để tránh làm lệch giá trị trung bình.
 
 
-\subsection{Nearest Neighbor fixed hub}
+\subsection{NN-Historical: Lân cận gần trên các node lịch sử}
 
-Nearest Neighbor fixed hub giữ nguyên node đầu $v_s$ và node cuối $v_t$, chỉ sắp xếp lại danh sách node trung gian đã có trong tuyến lịch sử. Từ node hiện tại, thuật toán chọn node chưa được xét có khoảng cách Haversine nhỏ nhất, sau đó tiếp tục cho đến khi hết node trung gian và nối với hub cuối.
+Phương pháp này giữ nguyên node đầu $v_s$ và node cuối $v_t$, chỉ sắp xếp lại danh sách node trung gian đã có trong tuyến lịch sử. Từ node hiện tại, thuật toán chọn node chưa được xét có khoảng cách Haversine nhỏ nhất, sau đó tiếp tục cho đến khi hết node trung gian và nối với hub cuối.
 
-Với tuyến $r^H=(v_s,v_1,\ldots,v_m,v_t)$, không gian tìm kiếm của baseline này chỉ gồm các hoán vị của $\{v_1,\ldots,v_m\}$. Thuật toán không chọn node mới theo region và không xét capacity hoặc thời gian. Đây là một heuristic tham lam có chi phí thấp, dễ tái lập nhưng không bảo đảm tối ưu \cite{rosenkrantz1977}. Vì vậy, Nearest Neighbor được dùng như baseline heuristic, không được xem là cận dưới của bài toán.
+Với tuyến $r^H=(v_s,v_1,\ldots,v_m,v_t)$, không gian tìm kiếm của baseline này chỉ gồm các hoán vị của $\{v_1,\ldots,v_m\}$. Thuật toán không chọn node mới theo region và không xét capacity hoặc thời gian. Đây là một heuristic tham lam có chi phí thấp, dễ tái lập nhưng không bảo đảm tối ưu \cite{rosenkrantz1977}. Vì vậy, \textit{NN-Historical} được dùng như baseline heuristic, không được xem là cận dưới của bài toán.
+
+\subsection{NN-Candidate: Lân cận gần trên tập ứng viên}
+
+Để kiểm soát ảnh hưởng của tập ứng viên, nghiên cứu bổ sung một baseline tất định sử dụng đúng tập $C_i$ tại từng vị trí như GA. Hub đầu và hub cuối được giữ cố định. Tại vị trí $i$, thuật toán chọn node chưa sử dụng có khoảng cách Haversine nhỏ nhất từ node vừa được chọn; nếu không còn ứng viên chưa sử dụng thì sử dụng tập $C_i$ đầy đủ. Tuyến tạo ra được đánh giá hậu nghiệm bằng cùng distance proxy, capacity penalty, time penalty và hàm mục tiêu chung $(\lambda_C,\lambda_T)=(25,75)$.
+
+Baseline này không có thành phần ngẫu nhiên nên chỉ cần chạy một lần. Phương pháp dùng cùng tập ứng viên và bộ kiểm tra khả thi với GA, nhưng ngân sách tìm kiếm nhỏ hơn đáng kể vì chỉ thực hiện một quyết định tham lam tại mỗi vị trí. Do đó, \textit{NN-Candidate} không phải một thuật toán đề xuất mới hoặc một so sánh ngang bằng về ngân sách tìm kiếm; \textit{NN-Historical} vẫn được giữ như mốc tham chiếu trên không gian hoán vị hẹp. Với tuyến hai node, cả hai biến thể NN đều trả lại tuyến lịch sử và mức cải thiện bằng 0.
 
 
 \section{Mô hình Genetic Algorithm đề xuất}
 
-GA là phương pháp hiện thực hóa hướng tính toán tiến hóa được lựa chọn trong luận văn. Thuật toán duy trì một quần thể nghiệm và lặp lại các bước đánh giá, chọn lọc, lai ghép, đột biến và bảo tồn cá thể tốt \cite{eiben2015}. Khác với Nearest Neighbor, GA không chỉ thay đổi thứ tự các node có sẵn mà có thể lựa chọn node logistics khác thuộc cùng region tại từng vị trí trung gian.
+Trong luận văn này, GA là phương pháp hiện thực hóa hướng tính toán tiến hóa (EC) được lựa chọn trong luận văn. Thuật toán duy trì một quần thể nghiệm và lặp lại các bước đánh giá, chọn lọc, lai ghép, đột biến và bảo tồn cá thể tốt \cite{eiben2015}. Khác với NN-Historical, GA không chỉ thay đổi thứ tự các node có sẵn mà có thể lựa chọn node logistics khác thuộc cùng region tại từng vị trí trung gian.
 
-
-\subsection{Biểu diễn chromosome}
+\subsection{Biểu diễn nhiễm sắc thể (chromosome)}
 
 Với tuyến lịch sử có $m$ vị trí trung gian, chromosome được biểu diễn bởi:
 
@@ -111,40 +96,41 @@ trong đó gene $x_i$ là mã node được chọn tại vị trí $i$. Hub đ�
     \label{eq:decode-chromosome-ch4}
 \end{equation}
 
-Biểu diễn theo vị trí có ưu điểm là mã hóa trực tiếp điều kiện region vào từng gene. Chiều dài chromosome không thay đổi trong một lần chạy và bằng số node trung gian của tuyến lịch sử. Với tuyến hai node, chromosome rỗng và tuyến không có quyết định trung gian để thay đổi.
+Biểu diễn theo vị trí có ưu điểm là mã hóa trực tiếp điều kiện region vào từng gene. Chiều dài chromosome không thay đổi trong một lần chạy và bằng số node trung gian của tuyến lịch sử. Với tuyến hai node, chromosome rỗng và tuyến không có quyết định trung gian để thay đổi. Pipeline vì vậy short-circuit nhánh tối ưu: sao chép trực tiếp tuyến lịch sử sang tuyến đề xuất, dùng cùng giá trị distance proxy và đặt mức cải thiện bằng 0. Validator vẫn tính lại khoảng cách một lần độc lập để kiểm tra tính nhất quán số học; bước này là audit, không phải một lượt tối ưu GA.
 
-% TODO HÌNH 4.2: Minh họa ánh xạ tuyến lịch sử -> chromosome -> tuyến đề xuất.
 % Nên thể hiện hub đầu/cuối khóa cố định, ba gene trung gian và candidate theo region.
 % Tên file gợi ý: figures/chapter4/chromosome_representation.pdf
 
 
-\subsection{Xây dựng candidate set}
+\subsection{Xây dựng tập ứng viên (Candidate set)}
 
-Với hàm region $\rho(v)$ và node lịch sử $v_i$ tại vị trí $i$, tập candidate là:
+Với hàm ánh xạ vùng $\rho(v)$ và nút lịch sử $v_i$ tại vị trí thứ $i$, tập ứng viên $C_i$ tương ứng được xác định theo Công thức~(\ref{eq:candidate-set-ch4}):
 
 \begin{equation}
     C_i=\left\{v\in V\setminus\{v_s,v_t\}:\rho(v)=\rho(v_i)\right\}.
     \label{eq:candidate-set-ch4}
 \end{equation}
 
-Candidate map là danh sách $(C_1,C_2,\ldots,C_m)$ được xây dựng riêng cho từng tuyến. Trước khi khởi tạo quần thể, thuật toán kiểm tra mọi $C_i$ đều khác rỗng; nếu một vị trí không có candidate, tuyến được ghi nhận thất bại kèm lý do lỗi. Cách xây dựng hiện tại lọc theo region nhưng chưa lọc theo loại HUB/SOC, lane vận tải hoặc lịch khai thác. Vì vậy, candidate cùng vùng chỉ biểu diễn tính hợp lệ theo dữ liệu, chưa phải xác nhận đầy đủ về khả năng vận hành.
+Tập hợp các $C_i$ tạo thành bản đồ ứng viên (\textit{candidate map}) dưới dạng danh sách $(C_1, C_2, \ldots, C_m)$, được khởi tạo riêng cho từng tuyến. Trước khi tiến hành khởi tạo quần thể, thuật toán kiểm tra điều kiện $C_i \neq \emptyset$ với mọi vị trí $i$. Trường hợp tồn tại vị trí không tìm được ứng viên hợp lệ, trạng thái xử lý của tuyến sẽ được ghi nhận là thất bại đi kèm nhật ký nguyên nhân.
+
+Cần lưu ý rằng, cơ chế xây dựng hiện tại chỉ áp dụng tiêu chí lọc theo vùng ($\rho$), chưa mở rộng sang các ràng buộc vận hành nâng cao như phân loại loại hình nút (HUB/SOC), luồng vận tải (\textit{lane}) hay lịch trình khai thác. Do đó, các ứng viên thuộc cùng một vùng mới chỉ đảm bảo tính hợp lệ về mặt dữ liệu không gian, chưa phản ánh hoàn toàn khả năng đáp ứng trên thực địa.
 
 
 \subsection{Khởi tạo quần thể}
 
-Mỗi chromosome ban đầu được tạo bằng cách duyệt lần lượt các vị trí. Tại vị trí $i$, thuật toán ưu tiên chọn ngẫu nhiên một node trong $C_i$ chưa xuất hiện ở các gene trước. Nếu không còn candidate chưa sử dụng, một node bất kỳ trong $C_i$ được chọn. Quá trình được lặp cho đến khi đạt kích thước quần thể đã cấu hình.
+Mỗi nhiễm sắc thể (\textit{chromosome}) ban đầu được khởi tạo bằng cách duyệt tuần tự qua từng vị trí gene. Tại vị trí $i$, thuật toán ưu tiên lựa chọn ngẫu nhiên một nút (\textit{node}) trong tập ứng viên $C_i$ chưa từng xuất hiện ở các vị trí trước đó. Trong trường hợp tất cả các ứng viên trong $C_i$ đều đã được sử dụng, một nút bất kỳ trong $C_i$ sẽ được chọn. Quá trình này lặp lại cho đến khi quần thể đạt đủ kích thước cấu hình.
 
-Khởi tạo ngẫu nhiên tạo tính đa dạng nhưng không seed quần thể bằng Historical hoặc Nearest Neighbor. Vì vậy, tuyến lịch sử không mặc nhiên được giữ trong quần thể và GA có thể trả về một tuyến kém hơn theo khoảng cách, đặc biệt khi fitness còn chứa các penalty vận hành.
-
-
-\subsection{Tournament selection}
-
-Ở mỗi lần chọn cha hoặc mẹ, thuật toán lấy ngẫu nhiên $k$ cá thể không hoàn lại từ quần thể đã đánh giá và chọn cá thể có fitness nhỏ nhất. Trong các thực nghiệm chính, tournament size được đặt bằng 3. Tournament selection không yêu cầu chuẩn hóa fitness thành xác suất và cho phép điều chỉnh áp lực chọn lọc thông qua $k$.
+Chiến lược khởi tạo ngẫu nhiên giúp duy trì tính đa dạng cho quần thể nhưng không áp dụng kỹ thuật gieo mầm (\textit{seeding}) từ tuyến lịch sử (\textit{Historical}) hay Nearest Neighbor. Do đó, phương án tuyến lịch sử không mặc nhiên được bảo tồn trong quần thể ban đầu, dẫn đến việc giải thuật Genetic Algorithm (GA) có thể trả về phương án kém hơn về mặt khoảng cách, đặc biệt khi hàm độ thích nghi (\textit{fitness}) có tích hợp các thành phần phạt (\textit{penalty}) vận hành.
 
 
-\subsection{Crossover}
+\subsection{Phép chọn lọc giao đấu (Tournament selection)}
 
-Thuật toán sử dụng uniform crossover. Với mỗi vị trí gene, cặp offspring nhận gene từ hai cha mẹ theo xác suất 0,5:
+Trong mỗi lượt lựa chọn cá thể bố/mẹ, thuật toán trích xuất ngẫu nhiên $k$ cá thể không hoàn lại từ quần thể đã qua đánh giá fitness, sau đó chọn ra cá thể có giá trị fitness nhỏ nhất (tối ưu nhất). Trong các thực nghiệm chính, kích thước giao đấu được cố định $k = 3$. Phương pháp chọn lọc giao đấu không đòi hỏi bước chuẩn hóa giá trị fitness thành phân phối xác suất, đồng thời cho phép điều chỉnh linh hoạt áp lực chọn lọc (\textit{selection pressure}) thông qua tham số $k$.
+
+
+\subsection{Toán tử lai ghép (Crossover)}
+
+Thuật toán áp dụng toán tử lai ghép đồng nhất (\textit{Uniform crossover}). Tại mỗi vị trí gene thứ $i$, thế hệ con (\textit{offspring}) nhận gene từ hai cá thể bố mẹ với xác suất đồng đều $0{,}5$:
 
 \begin{equation}
     x_i^{(1)}=
@@ -155,36 +141,31 @@ Thuật toán sử dụng uniform crossover. Với mỗi vị trí gene, cặp o
     \label{eq:uniform-crossover-child1-ch4}
 \end{equation}
 
-và offspring thứ hai nhận gene còn lại tại vị trí tương ứng. Toán tử crossover được kích hoạt theo xác suất $p_c$; nếu không kích hoạt, hai cha mẹ được sao chép. Uniform crossover phù hợp với chromosome ngắn và biểu diễn theo vị trí, nhưng không bảo tồn trực tiếp các cạnh tốt như các crossover chuyên biệt cho bài toán định tuyến.
+đồng thời cá thể con thứ hai sẽ nhận gene còn lại tại vị trí tương ứng. Phép lai ghép được kích hoạt theo xác suất $p_c$; nếu không được kích hoạt, hai cá thể bố mẹ sẽ được sao chép nguyên trạng sang thế hệ sau. Lai ghép đồng nhất phù hợp với nhiễm sắc thể có chiều dài ngắn và biểu diễn theo vị trí, tuy nhiên không hỗ trợ bảo tồn trực tiếp các đoạn cạnh tốt như các toán tử lai ghép chuyên biệt cho bài toán định tuyến.
 
+\subsection{Toán tử đột biến (Mutation)}
 
-\subsection{Mutation}
-
-Mỗi offspring được xét mutation độc lập theo xác suất $p_m$. Khi mutation xảy ra, mã nguồn chọn ngẫu nhiên một trong hai toán tử:
+Mỗi cá thể con được xét đột biến độc lập theo xác suất $p_m$. Khi phép đột biến xảy ra, hệ thống sẽ lựa chọn ngẫu nhiên một trong hai chiến lược:
 
 \begin{itemize}
-    \item \textit{replace}: chọn một vị trí và thay gene bằng một node ngẫu nhiên trong candidate set của vị trí đó;
-    \item \textit{swap}: chọn hai vị trí và hoán đổi hai gene nếu chromosome có ít nhất hai gene.
+    \item \textit{Thay thế (Replace):} Chọn ngẫu nhiên một vị trí gene và thay bằng một nút ngẫu nhiên thuộc tập ứng viên $C_i$ của vị trí đó.
+    \item \textit{Hoán vị (Swap):} Chọn hai vị trí bất kỳ trên nhiễm sắc thể và hoán đổi giá trị gene cho nhau (áp dụng nếu nhiễm sắc thể có ít nhất hai gene).
 \end{itemize}
 
-Replace mở rộng khả năng lựa chọn node mới theo region. Swap thay đổi cấu trúc thứ tự, nhưng có thể đưa gene sang vị trí không thuộc candidate set tương ứng. Vì vậy, mọi offspring đều phải trải qua repair sau mutation và crossover.
+Chiến lược \textit{Replace} giúp mở rộng không gian tìm kiếm các nút mới theo vùng tương ứng. Trong khi đó, \textit{Swap} làm thay đổi cấu trúc thứ tự hành trình nhưng có thể đưa một gene sang vị trí không thuộc tập ứng viên $C_i$ của nó. Do vậy, tất cả cá thể con sau khi trải qua bước lai ghép và đột biến đều bắt buộc phải đi qua bước hiệu chỉnh (\textit{Repair}).
+
+\subsection{Cơ chế hiệu chỉnh (Repair) và xử lý nghiệm không hợp lệ}
+
+Cơ chế hiệu chỉnh duyệt nhiễm sắc thể từ trái sang phải. Một gene sẽ bị thay thế nếu gene đó không thuộc $C_i$ hoặc đã xuất hiện ở vị trí trước đó. Khi thay thế, thuật toán ưu tiên lấy ngẫu nhiên một ứng viên thuộc $C_i$ chưa có trong tập node đã sử dụng; chỉ quay lại toàn bộ $C_i$ khi không còn ứng viên chưa dùng. Cơ chế này khắc phục gene sai vùng và loại trùng lặp trong mọi trường hợp còn tồn tại phương án không trùng. Sau tối ưu, một validator độc lập kiểm tra lại hai hub, chiều dài tuyến, tư cách thành viên của từng candidate set, node không xác định, node trung gian trùng, giá trị hữu hạn, distance và fitness tính lại.
+
+Ở cấp độ quy trình (\textit{pipeline}), mỗi tuyến đường được thực thi trong một khối xử lý ngoại lệ (\textit{exception handling}). Nếu quá trình phân tích chuỗi tuyến, tra cứu nút, xây dựng tập ứng viên hoặc vận hành GA phát sinh lỗi, hệ thống vẫn ghi nhận kết quả với trạng thái \texttt{success=False}, đính kèm nguyên nhân lỗi (\texttt{error\_reason}) và thời gian thực thi (\textit{runtime}). Thiết kế này đảm bảo tính ổn định, ngăn chặn sự cố ở một tuyến làm gián đoạn toàn bộ quá trình thực nghiệm.
 
 
-\subsection{Repair và xử lý nghiệm không hợp lệ}
+\subsection{Cơ chế lưu giữ cá thể xuất sắc (Elitism) và điều kiện dừng}
 
-Repair duyệt chromosome từ trái sang phải. Một gene được thay ngẫu nhiên bằng candidate của vị trí nếu gene không thuộc $C_i$ hoặc đã xuất hiện trước đó. Cơ chế này vừa sửa gene sai region sau swap/crossover vừa hạn chế node trùng lặp.
+Sau khi sắp xếp quần thể theo thứ tự độ thích nghi, $e$ cá thể tốt nhất sẽ được sao chép trực tiếp sang thế hệ tiếp theo. Các vị trí còn lại trong quần thể mới được tạo ra thông qua các bước chọn lọc, lai ghép, đột biến và hiệu chỉnh. Trong cấu hình thực nghiệm chính, số lượng cá thể tinh hoa được thiết lập $e = 2$.
 
-Tuy nhiên, một lần thay ngẫu nhiên không bảo đảm node mới chưa xuất hiện trong tập đã dùng. Khi candidate set nhỏ hoặc các candidate set chồng lấn mạnh, chromosome sau repair vẫn có thể chứa node lặp. Do đó, hard constraints được bảo đảm là số vị trí, hai đầu mút và tư cách thành viên $x_i\in C_i$; tính duy nhất của node trung gian chỉ được khuyến khích bởi cơ chế hiện tại.
-
-Ở cấp pipeline, mỗi tuyến được bọc trong khối xử lý ngoại lệ. Nếu parse tuyến, tra cứu node, xây dựng candidate hoặc chạy GA phát sinh lỗi, kết quả vẫn được ghi với \texttt{success=False}, \texttt{error\_reason} và runtime. Thiết kế này ngăn một tuyến lỗi làm dừng toàn bộ thực nghiệm.
-
-
-\subsection{Elitism và điều kiện dừng}
-
-Sau khi sắp xếp quần thể theo fitness, $e$ cá thể tốt nhất được sao chép trực tiếp sang thế hệ tiếp theo. Các vị trí còn lại được tạo từ selection, crossover, mutation và repair. Trong cấu hình chính, elitism size bằng 2.
-
-Điều kiện dừng là số thế hệ cố định. Mã nguồn không sử dụng early stopping theo số thế hệ không cải thiện hoặc theo thời gian. Cấu hình cố định giúp các tuyến trong cùng một thực nghiệm nhận ngân sách tìm kiếm đồng nhất, nhưng có thể tiếp tục chạy sau khi hội tụ hoặc dừng trước khi tìm kiếm ổn định.
-
+Điều kiện dừng của thuật toán là số lượng thế hệ cố định. Mô hình không áp dụng cơ chế dừng sớm (\textit{early stopping}) dựa trên số thế hệ không cải thiện hay giới hạn thời gian. Việc cố định số thế hệ giúp các tuyến trong cùng một lượt thực nghiệm nhận được ngân sách tính toán đồng nhất, mặc dù có thể phát sinh chi phí tính toán dư thừa sau khi quần thể đã hội tụ, hoặc dừng lại trước khi thuật toán đạt trạng thái ổn định.
 
 \subsection{Pseudocode của thuật toán}
 
@@ -197,6 +178,10 @@ Thuật toán~\ref{algo:proposed-ga-ch4} trình bày luồng xử lý cho một 
         \Require Tuyến lịch sử $r^H$, location lookup, region lookup, operational lookup và cấu hình GA
         \Ensure Tuyến tốt nhất $r^*$ và các thành phần đánh giá
         \State Tách $v_s$, $(v_1,\ldots,v_m)$ và $v_t$ từ $r^H$
+        \If{$m=0$}
+            \State Đánh giá các thành phần một lần và đặt $r^*\gets r^H$, $\Delta D\gets 0$
+            \State \Return $r^*$, distance, fitness, capacity penalty và time penalty
+        \EndIf
         \For{$i=1$ đến $m$}
             \State Xây dựng $C_i$ từ các node cùng region với $v_i$
             \State Loại $v_s$ và $v_t$ khỏi $C_i$
@@ -224,7 +209,6 @@ Thuật toán~\ref{algo:proposed-ga-ch4} trình bày luồng xử lý cho một 
     \end{algorithmic}
 \end{algorithm}
 
-% TODO HÌNH 4.3 (tùy chọn): Flowchart vòng lặp GA.
 % Nếu Algorithm 4.1 đã đủ rõ, có thể không chèn hình này để tránh trùng lặp.
 % Nếu dùng, thể hiện evaluation -> elitism -> tournament -> crossover -> mutation
 % -> repair -> next generation -> stop.
@@ -249,53 +233,76 @@ Khoảng cách của tuyến là tổng Haversine giữa các node liên tiếp:
 Trong tên cột kết quả, đại lượng được lưu dưới hậu tố \texttt{\_km}. Tuy nhiên, tọa độ đầu vào đã được biến đổi nhằm bảo mật; vì vậy luận văn chỉ diễn giải $D(r)$ như một distance proxy nhất quán trong thực nghiệm, không phải quãng đường bộ thực tế.
 
 
-\subsection{Capacity penalty}
+\subsection{Thành phần phạt khả năng xử lý (Capacity penalty)}
 
-Với số lượng đơn $q$ của bản ghi và capacity proxy $\widehat{C}_v$ của node $v$, mức phạt là:
-
+Với lượng đơn $q$ của bản ghi, xét từng vị trí $i$ trên tuyến
+$r=(v_0,\ldots,v_{m+1})$ có capacity proxy $\widehat{C}_{v_i}$
+xác định và dương. Thành phần phạt được tính bởi:
 \begin{equation}
-    P_C(r)=\sum_{v\in r:\widehat{C}_v>0}
-    \frac{\max(0,q-\widehat{C}_v)}{\widehat{C}_v}.
+    P_C(r)=
+    \sum_{\substack{i:\,\widehat{C}_{v_i}\text{ xác định}\\
+                         \widehat{C}_{v_i}>0}}
+    \frac{\max(0,q-\widehat{C}_{v_i})}{\widehat{C}_{v_i}}.
     \label{eq:capacity-penalty-ch4}
 \end{equation}
 
-Capacity proxy được ước lượng bằng 1,10 lần phân vị 95\% của \texttt{order\_amount} lịch sử đi qua node. Nếu node không có capacity lookup hợp lệ, node đó không đóng góp vào penalty. Vì vậy, $P_C(r)=0$ có thể có nghĩa không vượt ngưỡng đã ước lượng hoặc không có thông tin lookup; nó không chứng minh node thỏa công suất vật lý thực tế.
+Cách xây dựng $\widehat{C}_v$ được trình bày tại
+Phương trình~\eqref{eq:capacity-proxy-ch3}. Mỗi lượt xuất hiện của
+node trên tuyến được xét riêng. Node thiếu lookup hợp lệ không đóng góp
+vào tổng phạt. Do đó, $P_C(r)=0$ chỉ cho biết không ghi nhận mức vượt
+ngưỡng ở các vị trí được đánh giá; nó không xác nhận tuyến khả thi về
+công suất vật lý. Trong biến thể không sử dụng capacity penalty
+($\lambda_c=0$), thành phần này được bỏ qua khi tính fitness.
 
 
-\subsection{Time penalty}
+\subsection{Thành phần phạt thời gian vận chuyển (Time penalty)}
 
-Thời gian tuyến ước lượng gồm waiting time tại node và travel time trên cạnh có hướng:
-
+Với tuyến $r=(v_0,\ldots,v_{m+1})$, thời gian ước lượng (đơn vị giây)
+gồm thời gian chờ tại từng vị trí và thời gian di chuyển trên các cạnh
+có hướng:
 \begin{equation}
     \widehat{T}(r)=
-    \sum_{v\in r}\widehat{W}(v)
-    +\sum_{j=0}^{m}\widehat{T}_E(u_j,u_{j+1}).
+    \sum_{i=0}^{m+1}\widehat{W}(v_i)
+    +\sum_{i=0}^{m}\widehat{T}_E(v_i,v_{i+1}).
     \label{eq:estimated-time-ch4}
 \end{equation}
 
-Nếu thiếu edge time, mô hình dùng khoảng cách nhân với trung vị giây trên mỗi đơn vị khoảng cách quan sát được. Nếu thiếu waiting time của node, mô hình dùng trung vị của các node có dữ liệu. Với $T_{\mathrm{lim}}=1{,}10T^H$, time penalty là:
+Nếu node không có thời gian chờ trong lookup, mô hình dùng trung vị của
+các thời gian chờ trung bình đã ước lượng tại node. Nếu cạnh không có
+thời gian di chuyển trong lookup, mô hình nhân khoảng cách Haversine
+với hệ số giây trên mỗi đơn vị khoảng cách rút ra từ dữ liệu lịch sử.
+Các giá trị này là ước lượng dự phòng, không phải thời gian quan sát
+trên tuyến mới.
 
+Với ngưỡng $T_{\mathrm{lim}}=1{,}10T^H$ đã xác định ở
+Phương trình~\eqref{eq:time-limit-ch3}, thành phần phạt là:
 \begin{equation}
     P_T(r)=
-    \frac{\max\left(0,\widehat{T}(r)-T_{\mathrm{lim}}\right)}{T_{\mathrm{lim}}}.
+    \frac{\max\!\left(0,\widehat{T}(r)-T_{\mathrm{lim}}\right)}
+         {T_{\mathrm{lim}}},
+    \qquad T_{\mathrm{lim}}>0.
     \label{eq:time-penalty-ch4}
 \end{equation}
 
-Nếu bản ghi không có thời gian quan sát hoặc $T_{\mathrm{lim}}\leq0$, penalty được trả về 0. Đây là quy ước kỹ thuật khi thiếu ngữ cảnh, không phải bằng chứng tuyến đáp ứng time constraint.
+$T^H$ chỉ cộng các thành phần thời gian lịch sử có quan sát, nên không
+nhất thiết là lead time đầy đủ. Khi ngưỡng thiếu hoặc không dương,
+mã nguồn trả time penalty bằng 0; đây là quy ước xử lý thiếu dữ liệu,
+không phải bằng chứng tuyến đáp ứng yêu cầu thời gian. Với biến thể
+$\lambda_t=0$, thành phần này cũng bị bỏ qua khi tính fitness.
 
 
 \subsection{Hàm fitness tổng hợp}
 
-Hàm fitness chính thức là:
-
+Nghiên cứu tối thiểu hóa hàm fitness:
 \begin{equation}
     F(r)=D(r)+\lambda_C P_C(r)+\lambda_T P_T(r),
-    \qquad \lambda_C,\lambda_T\geq0.
+    \qquad \lambda_C,\lambda_T\geq 0.
     \label{eq:combined-fitness-ch4}
 \end{equation}
 
-Giá trị nhỏ hơn tương ứng với nghiệm được ưu tiên. Hai hệ số $\lambda_C$ và $\lambda_T$ điều chỉnh mức đánh đổi giữa distance proxy và penalty không thứ nguyên. Fitness của các cấu hình có hệ số khác nhau không nên được so sánh trực tiếp như cùng một thang đo; việc lựa chọn cấu hình cần xem đồng thời distance improvement, penalty và tỷ lệ tuyến được cải thiện.
+Trong đó, $D(r)$ là khoảng cách Haversine tính trên tọa độ đã biến đổi; $P_C(r)$ và $P_T(r)$ là các mức phạt không thứ nguyên. Hai hệ số $\lambda_C$ và $\lambda_T$ đưa các mức phạt về thang của thành phần khoảng cách và điều chỉnh mức đánh đổi giữa các mục tiêu. Với cùng một cấu hình, tuyến có fitness nhỏ hơn được ưu tiên. Fitness không được diễn giải là chi phí vận hành thực tế.
 
+Do thay đổi hệ số sẽ thay đổi chính hàm đánh giá, không so sánh trực tiếp giá trị fitness giữa các cấu hình. Việc lựa chọn cấu hình dựa trên các chỉ số chung gồm mức cải thiện khoảng cách, capacity penalty, time penalty và tỷ lệ tuyến được cải thiện.
 
 \subsection{Các biến thể ablation}
 
@@ -320,159 +327,156 @@ Bốn biến thể ban đầu được thiết kế nhằm tách ảnh hưởng 
     \end{tabular}
 \end{table}
 
-Trong cài đặt hiện tại, hàm tính một penalty trả về 0 khi hệ số tương ứng bằng 0. Do đó, capacity penalty bằng 0 ở distance-only hoặc time penalty bằng 0 ở capacity-only chỉ có nghĩa thành phần đó bị tắt và không được tính; không được diễn giải rằng tuyến không vi phạm. Khi cần đánh giá hậu nghiệm tính vận hành của ablation, phải tính lại các penalty độc lập với hệ số fitness.
+Trong cài đặt dùng cho kết quả cuối cùng, hai penalty luôn được tính và lưu độc lập với giá trị $\lambda$. Vì vậy, biến thể distance-only vẫn có thể được đánh giá hậu nghiệm về capacity và time dù hai thành phần không tham gia fitness của biến thể này.
 
-Sau vòng ablation, tuning sử dụng lưới $\lambda_C,\lambda_T\in\{50,100,200\}$. Cấu hình $(50,50)$ được giữ làm mô hình constrained chính, còn $(50,100)$ được giữ để phân tích độ nhạy khi tăng ưu tiên cho thời gian. Biến thể $(0,0)$ tiếp tục được giữ như ablation trong thực nghiệm deep và full.
+Lưới ban đầu $\{50,100,200\}^2$ đặt $(50,50)$ ở biên dưới nên được bổ sung bằng lưới cục bộ $\{25,50,75\}^2$ cùng ba điểm biên $(0,0)$, $(0,50)$ và $(50,0)$. Sau vòng sàng lọc ba seed, bốn cấu hình $(25,50)$, $(50,50)$, $(25,75)$ và $(75,75)$ được xác nhận sâu bằng năm seed trên cùng mẫu 10\%. Cấu hình $(25,75)$ được chọn làm mô hình chính theo điểm cân bằng khoảng cách--khả thi; $(0,0)$ được giữ làm ablation và $(50,100)$ được giữ cho phân tích độ nhạy trên toàn bộ dữ liệu.
 
 
 \section{Thiết kế thực nghiệm}
 
 \subsection{Môi trường thực nghiệm}
 
-Pipeline được triển khai bằng Python và xử lý song song theo batch với \texttt{ProcessPoolExecutor}. Mỗi biến thể chia DataFrame thành tối đa bốn batch và gửi mỗi batch cho một worker. Log full experiment ghi nhận hệ thống có 20 logical processors nhưng giới hạn \texttt{max\_workers=4} nhằm kiểm soát tải CPU và bộ nhớ.
+Luồng xử lý (\textit{pipeline}) được triển khai bằng Python và vận hành song song theo cơ chế phân chia lô với \texttt{ProcessPoolExecutor}. Full run cuối cùng dùng tối đa 16 process workers trên hệ thống có 20 logical processors. GA và ma trận Haversine được thực thi trên CPU; GPU không được sử dụng vì cài đặt hiện tại không dùng tensor hoặc kernel song song phù hợp.
 
-Tại thời điểm rà soát workspace, môi trường cục bộ có cấu hình trong Bảng~\ref{tab:experiment-environment-ch4}. Do log chạy full chưa lưu snapshot đầy đủ về phần cứng và phiên bản package, các thông tin này cần được xác nhận lại trước khi đưa vào bản nộp cuối.
+Thông số môi trường thực nghiệm cục bộ được tổng hợp chi tiết trong Bảng~\ref{tab:experiment-environment-ch4}. Do nhật ký thực thi thực nghiệm toàn cục (\textit{full run execution log}) chưa lưu trữ đầy đủ ảnh chụp cấu hình (\textit{snapshot}) phần cứng và phiên bản chính xác của các gói phụ thuộc, các thông số trong bảng đã được xác minh và chuẩn hóa dựa trên cấu hình hệ thống thực thi thực tế.
 
 \begin{table}[htbp]
     \centering
-    \caption{Môi trường phần cứng và phần mềm của workspace thực nghiệm}
+    \caption{Môi trường phần cứng và phần mềm của hệ thống thực nghiệm}
     \label{tab:experiment-environment-ch4}
-    \begin{tabular}{|p{0.28\textwidth}|p{0.55\textwidth}|}
+    \begin{tabular}{|p{0.28\textwidth}|p{0.60\textwidth}|}
         \hline
-        \textbf{Thành phần} & \textbf{Cấu hình ghi nhận} \\
+        \textbf{Thành phần} & \textbf{Thông số cấu hình} \\
         \hline
-        CPU & Intel Core i7-12700KF; 20 logical processors. \\
+        CPU & Intel Core i7-12700KF (20 logical processors) \\
         \hline
-        Bộ nhớ & Khoảng 31,79 GB RAM. \\
+        Bộ nhớ RAM & 32 GB (31,79 GB khả dụng) \\
         \hline
-        Hệ điều hành & Microsoft Windows, kernel build 10.0.26200, 64-bit. \\
+        Hệ điều hành & Microsoft Windows (64-bit, Kernel build 10.0.26200) \\
         \hline
-        Python & Python 3.11.9, virtual environment \texttt{route\_optimize}. \\
+        Môi trường Python & Python 3.11.9 (Virtual environment: \texttt{route\_optimize}) \\
         \hline
-        Thư viện chính & pandas 3.0.2; NumPy 2.4.4; Matplotlib 3.10.8. \\
+        Các thư viện chính & pandas 3.0.2; NumPy 2.4.4; Matplotlib 3.10.8 \\
         \hline
-        Song song hóa & Tối đa 4 process workers; log ghi nhận 4 batch. \\
+        Song song hóa (parallelization) & Tối đa 16 process workers; chia tối đa 16 batches \\
         \hline
-        Random seed & 42 cho lấy mẫu và cho GA. \\
+        Trạng thái ngẫu nhiên & Mẫu 10\%: seed 42; full run: seeds 42--51 \\
         \hline
     \end{tabular}
 \end{table}
 
-GA và tính khoảng cách chạy trên CPU; pipeline không sử dụng GPU. Tệp \texttt{requirements.txt} hiện liệt kê pandas, NumPy và Matplotlib nhưng chưa khóa phiên bản. Để tái lập dài hạn, cần tạo snapshot phiên bản từ đúng môi trường đã chạy thực nghiệm.
+Giải thuật GA và các phép tính khoảng cách địa lý được thực thi hoàn toàn trên CPU, không sử dụng tăng tốc phần cứng GPU. Tệp \texttt{requirements.txt} hiện khai báo tên các thư viện chính nhưng chưa khóa phiên bản; vì vậy, các phiên bản thực tế trong Bảng~\ref{tab:experiment-environment-ch4} và manifest của từng đợt chạy được dùng làm căn cứ tái lập môi trường.
 
+\subsection{Chỉ số đánh giá (Evaluation metrics)}
 
-\subsection{Chỉ số đánh giá}
-
-Với khoảng cách lịch sử $D^H_i$ và khoảng cách dự đoán $D^P_i$ của tuyến $i$, các chỉ số khoảng cách gồm:
+Gọi $D^H_i$ là khoảng cách tuyến lịch sử (\textit{Historical}) và $D^P_i$ là khoảng cách tuyến đề xuất (\textit{Predicted}) tại tuyến thứ $i$. Hiệu quả cải thiện khoảng cách được xác định thông qua các chỉ số:
 
 \begin{align}
-    \mathrm{ImprovementDistance}_i &= D^H_i-D^P_i,                 \label{eq:improvement-distance-ch4}\\
-    \mathrm{ImprovementPct}_i &=
-    \frac{D^H_i-D^P_i}{D^H_i}\times100\%,\quad D^H_i>0.          \label{eq:improvement-pct-ch4}
+    \Delta D_i &= D^H_i - D^P_i, \label{eq:improvement-distance-ch4} \\
+    \text{ImprovementPct}_i &= \frac{D^H_i - D^P_i}{D^H_i} \times 100\%, \quad (D^H_i > 0). \label{eq:improvement-pct-ch4}
 \end{align}
 
-Giá trị dương biểu thị tuyến dự đoán ngắn hơn tuyến lịch sử; giá trị âm biểu thị tuyến dài hơn. Tỷ lệ tuyến được cải thiện được tính trên các tuyến chạy thành công:
+Giá trị $\Delta D_i > 0$ phản ánh tuyến đề xuất ngắn hơn lịch sử; ngược lại, giá trị âm thể hiện tuyến dài hơn. Khi phân loại cải thiện/không đổi/xấu hơn, nghiên cứu dùng ngưỡng $\varepsilon=10^{-9}$ km để loại sai số dấu của phép tính số thực. Tỷ lệ tuyến được cải thiện được tính trên các tuyến có $D_i^H>0$:
 
 \begin{equation}
-    \mathrm{ImprovedRoutePct}=
-    \frac{\left|\{i:\mathrm{ImprovementDistance}_i>0\}\right|}
-    {N_{\mathrm{success}}}\times100\%.
+    \text{ImprovedRoutePct} = \frac{\left|\{i: \Delta D_i > \varepsilon\}\right|}{\left|\{i:D_i^H>0\}\right|} \times 100\%.
     \label{eq:improved-route-pct-ch4}
 \end{equation}
 
-Các metric được lưu và tổng hợp gồm:
+Toàn bộ các chỉ số đo lường chi tiết được lưu trữ và tổng hợp bao gồm:
 
 \begin{itemize}
-    \item \texttt{predicted\_distance\_km}: distance proxy của tuyến đề xuất;
-    \item \texttt{improvement\_km} và \texttt{improvement\_pct}: mức thay đổi tuyệt đối và tương đối;
-    \item \texttt{improved\_route\_pct}: tỷ lệ tuyến có improvement dương;
-    \item \texttt{capacity\_penalty} và \texttt{time\_penalty}: thành phần penalty của nghiệm tốt nhất;
-    \item \texttt{best\_fitness}: giá trị hàm fitness tốt nhất tìm được;
-    \item \texttt{runtime\_sec}: thời gian xử lý một tuyến trong worker;
-    \item \texttt{wall\_runtime\_sec}: thời gian từ đầu script đến trước bước ghi file kết quả;
-    \item \texttt{success}, \texttt{error\_reason}: trạng thái và nguyên nhân lỗi;
-    \item số tuyến success, failed, improved và các giá trị improvement lớn nhất/nhỏ nhất.
+    \item \texttt{predicted\_distance\_km}: Khoảng cách ước tính (\textit{distance proxy}) của tuyến đề xuất (km).
+    \item \texttt{improvement\_km} và \texttt{improvement\_pct}: Mức độ cải thiện khoảng cách tuyệt đối ($\Delta D_i$) và tương đối (\%).
+    \item \texttt{improved\_route\_pct}: Tỷ lệ phần trăm các tuyến đạt kết quả cải thiện dương.
+    \item \texttt{capacity\_penalty} và \texttt{time\_penalty}: Giá trị phạt vi phạm tải trọng/sức chứa và thời gian của phương án tối ưu.
+    \item \texttt{best\_fitness}: Giá trị hàm độ thích nghi (\textit{fitness}) tốt nhất đạt được.
+    \item \texttt{runtime\_sec}: Thời gian xử lý từng tuyến đơn lẻ trong tiến trình worker (giây).
+    \item \texttt{wall\_runtime\_sec}: Tổng thời gian thực thi thực tế của toàn bộ chương trình (\textit{wall-clock time}).
+    \item \texttt{success}, \texttt{error\_reason}: Trạng thái thực thi và nhật ký mã lỗi tương ứng.
+    \item \texttt{structurally\_feasible}, \texttt{operationally\_feasible} và các trường violation: Kết quả kiểm tra độc lập về cấu trúc và hai proxy vận hành.
+    \item \texttt{experiment\_seed}, \texttt{route\_seed}: Seed cấp thực nghiệm và seed ổn định của từng tuyến.
+    \item Thống kê tổng hợp: Số lượng tuyến thành công, thất bại, tuyến được cải thiện cùng các giá trị cải thiện lớn nhất/nhỏ nhất (\textit{max/min}).
 \end{itemize}
 
-Trung bình các metric chỉ được tính trên tuyến có \texttt{success=True}. Với $D_i^H=0$, improvement percentage không xác định về mặt toán học và nên được loại khỏi phép lấy trung bình. Mã nguồn hiện chưa hoàn toàn thống nhất quy ước này giữa baseline và GA; đây là điểm cần chuẩn hóa trước khi đóng băng báo cáo cuối.
+Các giá trị trung bình chỉ được tổng hợp trên tập hợp các tuyến đã xử lý thành công (\texttt{success=True}). Đối với các trường hợp đặc biệt có $D_i^H = 0$, chỉ số cải thiện tương đối (\texttt{improvement\_pct}) không xác định về mặt toán học và được tự động loại bỏ khỏi phép tính trung bình nhằm đảm bảo tính chính xác và nhất quán trong toàn bộ hệ thống thực nghiệm.
 
+Trong bộ kiểm tra độc lập, \texttt{structurally\_feasible} yêu cầu giữ nguyên hai hub, chiều dài tuyến, tư cách thành viên của từng tập ứng viên, tính duy nhất của node trung gian, khả năng tra cứu node và tính nhất quán số học của distance/fitness. \texttt{operationally\_feasible} được gán đúng khi cả capacity penalty và time penalty không vượt ngưỡng số học $10^{-12}$. Chỉ số thứ hai vì vậy biểu thị không vi phạm hai proxy trong mô hình, không phải xác nhận khả thi vận hành ngoài thực địa.
 
-\subsection{Thực nghiệm sơ bộ trên mẫu 10\%}
+\subsection{Thực nghiệm sơ bộ trên tập mẫu 10\%}
 
-Từ 919.366 tuyến hợp lệ, một mẫu 10\% được lấy bằng \texttt{DataFrame.sample(frac=0.10, random\_state=42)} và sắp xếp lại theo chỉ số gốc. Mẫu gồm 91.937 tuyến và được tái sử dụng giữa các vòng quick, tuning và deep để giảm nhiễu do khác biệt dữ liệu.
+Từ tập $919.366$ tuyến hợp lệ, một tập mẫu $10\%$ được trích xuất bằng hàm \texttt{DataFrame.sample(frac=0.10, random\_state=42)} và sắp xếp lại dựa trên chỉ số gốc. Tập mẫu gồm $91.937$ tuyến này được cố định và tái sử dụng nhất quán qua các giai đoạn thử nghiệm nhanh (\textit{quick}), tinh chỉnh (\textit{tuning}) và thăm dò sâu (\textit{deep exploration}) nhằm triệt tiêu nhiễu do biến động dữ liệu.
 
-Vòng quick sử dụng population size 20 và 10 generations. Bốn biến thể tại Bảng~\ref{tab:ga-ablation-ch4} được chạy nhằm:
+Thực nghiệm thử nghiệm nhanh (\textit{quick phase}) được thiết lập với kích thước quần thể (\textit{population size}) bằng $20$ và số thế hệ (\textit{generations}) bằng $10$. Bốn biến thể thể hiện trong Bảng~\ref{tab:ga-ablation-ch4} được vận hành nhằm đạt được các mục tiêu chính sau:
 
 \begin{itemize}
-    \item kiểm tra tính đúng đắn của toàn bộ pipeline;
-    \item xác nhận việc lọc tuyến, tạo candidate và ghi nhận lỗi;
-    \item so sánh định hướng ảnh hưởng của từng penalty;
-    \item ước lượng runtime trước khi tăng ngân sách tìm kiếm;
-    \item tạo cơ sở cho tuning $\lambda_C$ và $\lambda_T$.
+    \item Kiểm tra và xác minh tính đúng đắn của toàn bộ luồng xử lý (\textit{pipeline}).
+    \item Kiểm chứng tính chính xác của các bước lọc tuyến, khởi tạo tập ứng viên (\textit{candidate set}) và cơ chế ghi nhận nhật ký lỗi.
+    \item Phân tích và so sánh định hướng tác động của từng thành phần phạt (\textit{penalty}).
+    \item Ước lượng thời gian thực thi (\textit{runtime}) trước khi mở rộng ngân sách tìm kiếm.
+    \item Khởi tạo tiền đề cho quá trình tinh chỉnh các hệ số phạt $\lambda_C$ và $\lambda_T$.
 \end{itemize}
 
-Sau quick ablation, lưới tuning thử chín cặp hệ số từ tích Descartes $\{50,100,200\}\times\{50,100,200\}$, vẫn giữ population 20 và generations 10. Các cấu hình được xem xét đồng thời theo improvement, improved-route ratio, capacity penalty, time penalty và runtime; không lựa chọn chỉ dựa trên một metric khoảng cách.
+Tiếp sau giai đoạn thử nghiệm nhanh, chín cặp trong lưới $\{50,100,200\}^2$ được khảo sát trước. Do $(50,50)$ nằm ở biên, vòng sàng lọc cục bộ bổ sung 12 cặp hệ số quanh vùng thấp và chạy ba seed 42--44 trên cùng mẫu. Các cấu hình được đánh giá đồng thời theo cải thiện khoảng cách, khả thi vận hành, hai penalty, tỷ lệ tuyến xấu đi và Pareto frontier; không lựa chọn chỉ theo một chỉ số khoảng cách. Toàn bộ chuỗi thực nghiệm được khái quát trong Hình~\ref{fig:experiment-design-ch4}.
 
-% TODO HÌNH 4.4: Sơ đồ/phễu thiết kế thực nghiệm trên mẫu 10%.
-% Quick ablation p20/g10 -> lambda grid 3x3 -> deep candidates p50/g50 -> full.
-% Có thể thay bằng bảng nếu số trang bị hạn chế.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter4/4.5.1_experiment_design.png}
+    \caption{Quy trình thiết kế thực nghiệm}
+    \label{fig:experiment-design-ch4}
+\end{figure}
 
+\subsection{Thực nghiệm thăm dò sâu (Deep exploration) trên tập mẫu 10\%}
 
-\subsection{Thực nghiệm deep trên mẫu 10\%}
-
-Vòng deep tăng population size lên 50 và generations lên 50, trong khi giữ crossover rate 0,9, mutation rate 0,1, elitism size 2 và tournament size 3. Ba cấu hình được đưa vào vòng này:
+Giai đoạn xác nhận sâu nâng population lên $50$ và generations lên $50$, đồng thời giữ $p_c=0{,}9$, $p_m=0{,}1$, elitism 2 và tournament size 3. Bốn cấu hình được chạy trên cùng năm seed 42--46 gồm:
 
 \begin{itemize}
-    \item $\lambda_C=0,\lambda_T=0$: distance-only ablation;
-    \item $\lambda_C=50,\lambda_T=50$: constrained candidate cân bằng;
-    \item $\lambda_C=50,\lambda_T=100$: sensitivity candidate ưu tiên time penalty hơn.
+    \item $(25,50)$ và $(50,50)$: hai ứng viên ưu tiên cân bằng ở vùng hệ số thấp;
+    \item $(25,75)$: ứng viên knee point được chọn làm cấu hình chính;
+    \item $(75,75)$: ứng viên ưu tiên tín hiệu vận hành để kiểm tra độ nhạy trong vòng xác nhận.
 \end{itemize}
 
-Mục tiêu của vòng deep là kiểm tra cấu hình dưới ngân sách tìm kiếm gần với full experiment, quan sát độ ổn định của pipeline và ước lượng chi phí tính toán. Phần này chỉ mô tả thiết kế; các giá trị kết quả và quyết định dựa trên trade-off được trình bày ở Chương~\ref{chapter:Experiment}.
+Mục tiêu cốt lõi của giai đoạn thăm dò sâu là kiểm chứng hiệu năng của các cấu hình dưới một ngân sách tìm kiếm (\textit{search budget}) tiệm cận với thực nghiệm toàn cục, đồng thời đánh giá độ bền vững (\textit{robustness}) của luồng xử lý và ước lượng chi phí tính toán thực tế. Phần này tập trung mô tả phương pháp thiết kế; chi tiết các chỉ số kết quả cùng phân tích đánh giá sự đánh đổi (\textit{trade-off}) sẽ được trình bày cụ thể tại Chương~\ref{chapter:Experiment}.
 
 
-\subsection{Thực nghiệm trên toàn bộ dữ liệu}
+\subsection{Thực nghiệm trên toàn bộ tập dữ liệu (Full experiment)}
 
-Full experiment sử dụng 919.366 tuyến hợp lệ sau khi loại 1.157 tuyến có ít hơn hai node. Dữ liệu được sắp theo chỉ số gốc rồi chia thành bốn batch gần bằng nhau. Mỗi batch được xử lý bởi một process; kết quả được ghép lại theo thứ tự danh sách future đã gửi.
+Thực nghiệm toàn cục được vận hành trên toàn bộ $919.366$ tuyến hợp lệ sau khi loại $1.157$ tuyến có ít hơn hai node. Mỗi cấu hình được chạy với cùng 10 hạt giống ngẫu nhiên từ 42 đến 51; dữ liệu được sắp xếp theo chỉ số gốc và chia tối đa thành 16 batch cho 16 process workers. Kết quả được checkpoint riêng theo cấu hình và seed bằng tệp chi tiết, summary và \texttt{complete.json}.
 
-Cấu hình chung gồm population size 50, generations 50, crossover rate 0,9, mutation rate 0,1, elitism size 2, tournament size 3 và random seed 42. Ba biến thể full được định nghĩa trong mã nguồn:
+Cấu hình chung giữ population 50, generations 50, $p_c=0{,}9$, $p_m=0{,}1$, elitism 2 và tournament size 3. Ba biến thể full run gồm:
 
 \begin{itemize}
-    \item \texttt{ga\_distance\_only}: ablation để tham chiếu khả năng tối ưu distance;
-    \item \texttt{ga\_capacity\_time\_lc50\_lt50}: mô hình đề xuất chính thức;
-    \item \texttt{ga\_capacity\_time\_lc50\_lt100}: sensitivity analysis cho trọng số thời gian.
+    \item \texttt{ga\_distance\_only}: Biến thể đánh giá thành phần (\textit{ablation}) đóng vai trò tham chiếu khả năng tối ưu hóa khoảng cách đơn thuần.
+    \item \texttt{ga\_capacity\_time\_lc25\_lt75}: Mô hình chính thức được đề xuất ($\lambda_C = 25, \lambda_T = 75$).
+    \item \texttt{ga\_capacity\_time\_lc50\_lt100}: Biến thể phục vụ phân tích độ nhạy (\textit{sensitivity analysis}) đối với trọng số phạt thời gian ($\lambda_C = 50, \lambda_T = 100$).
 \end{itemize}
 
-Đối với từng tuyến, pipeline lưu route gốc, route đề xuất, distance, fitness, hai penalty, improvement, runtime, trạng thái và lỗi. Ở mức thực nghiệm, summary lưu số tuyến success/failed, các thống kê improvement và wall runtime. Các file của từng biến thể được tách riêng trong \texttt{data/processed/ga\_full/} để tránh ghi đè.
+Đối với từng tuyến, pipeline lưu tuyến gốc/đề xuất, seed, distance, fitness, hai penalty, cải thiện, runtime, trạng thái khả thi, nguyên nhân vi phạm và sai số khi tính lại distance/fitness. Báo cáo qua seed gồm mean, median, standard deviation, min--max và khoảng tin cậy 95\%. Kết quả được lưu độc lập dưới \texttt{data/processed/ga\_multiseed\_full/}.
 
+\section{Khả năng tái lập thực nghiệm (Reproducibility)}
 
-\section{Khả năng tái lập thực nghiệm}
-
-Khả năng tái lập được hỗ trợ bởi cấu hình tập trung, seed cố định, quy tắc lấy mẫu xác định và schema kết quả chung. Quy trình chạy lại cần giữ các yếu tố sau:
+Khả năng tái lập (\textit{reproducibility}) của hệ thống được đảm bảo nhờ vào cơ chế cấu hình tập trung, thiết lập hạt giống ngẫu nhiên (\textit{seed}) cố định, quy tắc lấy mẫu xác định và cấu trúc lược đồ kết quả (\textit{output schema}) thống nhất. Để quá trình tái thực nghiệm đạt kết quả đồng nhất, hệ thống cần duy trì chính xác các điều kiện sau:
 
 \begin{itemize}
-    \item sử dụng cùng hai tệp dữ liệu đầu vào đã mã hóa;
-    \item lọc tuyến có ít nhất hai node trước khi lấy mẫu hoặc chạy GA;
-    \item lấy mẫu 10\% với \texttt{random\_state=42} và sắp xếp theo index;
-    \item giữ nguyên population, generations, crossover, mutation, elitism, tournament và hai hệ số penalty;
-    \item giữ \texttt{random\_seed=42}, thứ tự bản ghi và \texttt{max\_workers=4};
-    \item dùng cùng công thức metric và cùng quy tắc xử lý giá trị không xác định;
-    \item lưu result và summary theo tên chứa variant, population và generations;
-    \item lưu log chuẩn và log lỗi cho mỗi full run.
+    \item Sử dụng đồng bộ hai tệp dữ liệu đầu vào đã qua mã hóa chuẩn.
+    \item Áp dụng bộ lọc loại bỏ các tuyến có ít hơn hai nút trước khi tiến hành lấy mẫu hoặc vận hành GA.
+    \item Trích xuất tập mẫu $10\%$ với tham số \texttt{random\_state=42} và sắp xếp lại theo chỉ số nguyên bản.
+    \item Giữ cố định cấu hình siêu tham số GA: kích thước quần thể, số thế hệ, xác suất lai ghép/đột biến, số lượng cá thể tinh hoa, kích thước giải đấu và hai hệ số phạt ($\lambda_C, \lambda_T$).
+    \item Dùng cùng danh sách experiment seed 42--51; route seed được suy ra từ experiment seed và \texttt{row\_id}.
+    \item Dùng đúng các phiên bản Python, pandas và NumPy được lưu trong manifest của đợt chạy.
+    \item Áp dụng thống nhất công thức tính chỉ số đánh giá và quy tắc xử lý các trường hợp ngoại lệ (giá trị không xác định).
+    \item Lưu trữ tệp kết quả (\textit{results}) và báo cáo tổng hợp (\textit{summary}) theo quy chuẩn đặt tên chứa thông tin biến thể, kích thước quần thể và số thế hệ.
+    \item Ghi nhận đầy đủ nhật ký chuẩn (\textit{standard log}) và nhật ký ngoại lệ (\textit{error log}) cho từng lượt chạy toàn cục.
 \end{itemize}
 
-Seed trong GA được gán cho module \texttt{random} khi đối tượng GA được tạo trong mỗi worker. Vì chuỗi số ngẫu nhiên sau đó được tiêu thụ tuần tự qua các tuyến của batch, thay đổi số worker, cách chia batch hoặc thứ tự dữ liệu có thể làm thay đổi kết quả dù seed vẫn bằng 42. Do đó, seed đơn lẻ chưa đủ; cấu hình song song và thứ tự dữ liệu là một phần của điều kiện tái lập.
+Mỗi đối tượng GA sử dụng một bộ sinh số ngẫu nhiên cục bộ. Route seed được suy ra ổn định bằng BLAKE2 từ cặp \texttt{experiment\_seed:row\_id}; do đó kết quả của một tuyến không phụ thuộc cách chia batch hoặc số worker. Thiết kế này khắc phục sự phụ thuộc vào thứ tự tiêu thụ chuỗi ngẫu nhiên của pipeline ban đầu.
 
-Mỗi full run hiện có file \texttt{results.csv}, \texttt{summary.csv} và log tiến trình. Tuy nhiên, pipeline chưa lưu tự động commit hash, fingerprint của dữ liệu, phiên bản Python/package hoặc toàn bộ biến môi trường vào artifact. Quy trình hoàn thiện nên bổ sung một manifest chứa các thông tin này và khóa phiên bản dependency. Ngoài ra, thực nghiệm mới chỉ dùng một seed; đánh giá độ ổn định qua nhiều seed là cần thiết nếu muốn tách ảnh hưởng của ngẫu nhiên khỏi ảnh hưởng của cấu hình.
-
-% TODO BẢNG/HÌNH 4.5 (tùy chọn): Cây thư mục artifact thực nghiệm.
-% Chỉ nên chèn nếu cần minh họa khả năng tái lập:
-% ga_full/<variant>_results.csv, <variant>_summary.csv, route_validity_summary.csv,
-% logs/<variant>.out.log và logs/<variant>.err.log.
-
+Mỗi lượt full run lưu \texttt{results.csv}, \texttt{summary.csv}, marker hoàn tất và manifest cấu hình/môi trường. Phân tích cuối sử dụng cùng 10 seed 42--51 cho cả ba cấu hình và lưu thống kê ổn định ở cấp tuyến.
 
 \section{Kết chương}
 
-Chương này đã trình bày quy trình nghiên cứu từ tiền xử lý dữ liệu, xây dựng baseline đến phát triển và kiểm chứng GA. Historical baseline giữ nguyên tuyến; Nearest Neighbor fixed hub chỉ sắp xếp node trung gian; còn GA lựa chọn node theo candidate set cùng region và sử dụng các toán tử quần thể để khảo sát không gian nghiệm rộng hơn.
+Chương này đã trình bày toàn diện quy trình nghiên cứu, từ giai đoạn tiền xử lý dữ liệu, thiết lập các baseline đến quá trình phát triển và kiểm chứng thuật toán di truyền (GA). Historical giữ nguyên tuyến; \textit{NN-Historical} sắp xếp các node trung gian hiện hữu; \textit{NN-Candidate} lựa chọn tham lam trên cùng tập ứng viên với GA; còn GA là phương pháp đề xuất sử dụng quần thể và các toán tử tiến hóa để tìm kiếm phương án.
 
-Hàm fitness kết hợp distance proxy, capacity penalty và time penalty. Thiết kế ablation tách riêng ảnh hưởng của từng thành phần, trong khi quy trình quick--tuning--deep--full giúp kiểm soát chi phí tính toán trước khi xử lý 919.366 tuyến hợp lệ. Cấu hình $(\lambda_C,\lambda_T)=(50,50)$ được xác định là mô hình constrained chính để đánh giá, $(0,0)$ là ablation và $(50,100)$ là cấu hình sensitivity. Chương tiếp theo sử dụng các output đã lưu để so sánh kết quả, phân tích trade-off và khảo sát các tuyến bị suy giảm.
+Hàm độ thích nghi (\textit{fitness}) được xây dựng dựa trên sự kết hợp giữa chỉ số khoảng cách ước tính (\textit{distance proxy}), thành phần phạt vượt tải trọng/sức chứa (\textit{capacity penalty}) và thành phần phạt vi phạm thời gian (\textit{time penalty}). Chiến lược thực nghiệm đánh giá thành phần (\textit{ablation study}) cho phép bóc tách và phân tích độc lập tác động của từng yếu tố phạt. Đồng thời, quy trình thực nghiệm phân cấp theo các giai đoạn thử nghiệm nhanh--tinh chỉnh--thăm dò sâu--thực nghiệm toàn cục (\textit{quick--tuning--deep--full}) đảm bảo khả năng tối ưu hóa chi phí tính toán trước khi áp dụng trên toàn bộ $919.366$ tuyến đường hợp lệ.
+
+Qua sàng lọc và xác nhận nhiều seed, $(\lambda_C,\lambda_T)=(25,75)$ được chọn làm mô hình chính; $(0,0)$ đóng vai trò ablation và $(50,100)$ phục vụ phân tích độ nhạy. \textit{NN-Candidate} cung cấp đối chứng sử dụng cùng tập ứng viên nhưng ngân sách tìm kiếm nhỏ hơn. Các kết quả được kiểm tra khả thi độc lập trước khi đưa sang Chương tiếp theo để phân tích trade-off và các trường hợp suy giảm.

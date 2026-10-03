@@ -13,6 +13,7 @@ from src.core.baseline_runner import build_summary, save_results
 from src.data.build_lookup import build_location_dict, build_region_lookup
 from src.data.load_data import load_locations, load_routes
 from src.utils.operational_penalty import estimate_operational_lookups
+from src.utils.distance import build_distance_matrix
 from src.utils.route_filter import filter_valid_routes, route_validity_summary
 
 
@@ -72,6 +73,11 @@ def run_variant(valid_route_df, location_dict, region_lookup, ga_config, method_
     cpu_count = os.cpu_count() or 4
     max_workers = min(int(os.getenv("GA_MAX_WORKERS", "4")), cpu_count)
     batches = split_dataframe(valid_route_df, max_workers)
+    worker_ga_config = dict(ga_config)
+    if "distance_matrix" not in worker_ga_config:
+        node_index, distance_matrix = build_distance_matrix(location_dict)
+        worker_ga_config["node_index"] = node_index
+        worker_ga_config["distance_matrix"] = distance_matrix
 
     print(f"CPU count: {cpu_count}")
     print(f"Using max_workers = {max_workers}")
@@ -84,7 +90,7 @@ def run_variant(valid_route_df, location_dict, region_lookup, ga_config, method_
                 batch_df,
                 location_dict,
                 region_lookup,
-                ga_config,
+                worker_ga_config,
                 method_name,
             )
             for batch_df in batches

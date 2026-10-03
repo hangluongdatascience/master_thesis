@@ -1,6 +1,6 @@
 % =============================================================================
 % CANONICAL REFERENCE REGISTRY FOR THE THESIS
-% Last updated: 2026-08-30
+% Last updated: 2026-10-03
 %
 % Maintenance rules
 % 1. One publication/report must have exactly one BibTeX entry and one key.
@@ -19,20 +19,22 @@
 %             \printbibliography where the reference list must appear.
 % Use only the workflow already required by the thesis template.
 %
-% Canonical key migrations used when the chapter files are synchronized:
-%   idea2024   -> idea2025   (the official source was published in 2025)
+% Canonical key migration used when the chapter files are synchronized:
 %   metric2025 -> metric2026 (the article/report was published in 2026)
 %
 % SECTION REGISTRY
 %
 % CHAPTER 1 -- TỔNG QUAN
 % 1.1 Mở đầu
+%   unctad2024    : global business e-commerce sales and digital-economy context.
+%   vecom2026     : Vietnam e-commerce market size in 2025.
+%   allen2018     : e-commerce pressures on last-mile parcel operations.
+%   zamal2025     : integration of first-, middle- and last-mile decisions.
 %   lim2018        : e-commerce delivery characteristics and network implications.
 %   almashalah2022 : e-commerce supply-chain context and first/middle/last mile.
 %   greening2023   : middle-mile consolidation network and lead-time context.
 %   eiben2015      : EC taxonomy and population-based search.
 % 1.2 Lý do thực hiện đề tài
-%   idea2025       : Vietnam e-commerce market size in 2024.
 %   metric2026     : 2025 GMV and product volume on four major platforms.
 %   greening2023   : operational trade-off in middle-mile network design (reuse).
 %   eiben2015      : EC taxonomy, representation and population-based search.
@@ -53,7 +55,7 @@
 % 2.1.2 Mạng lưới vận chuyển middle-mile
 %   greening2023
 % 2.1.3 Các yếu tố ảnh hưởng đến thiết kế tuyến
-%   almashalah2022, greening2023
+%   almashalah2022, greening2023, ishfaq2012, qureshi2002
 % 2.2.1 Nền tảng bài toán VRP
 %   dantzig1959, laporte2009
 % 2.2.2 Các phương pháp tối ưu chính xác
@@ -79,7 +81,7 @@
 % 2.3.2 Bài toán TSP và VRP
 %   lawler1985, dantzig1959, laporte2009
 % 2.3.3 Khoảng cách địa lý Haversine
-%   sinnott1984
+%   sinnott1984, qureshi2002
 % 2.3.4 Phương pháp Nearest Neighbor
 %   rosenkrantz1977
 % 2.3.5 Thuật toán di truyền trong tính toán tiến hóa
@@ -150,18 +152,6 @@
 %   in Chapters 2 and 5.
 % =============================================================================
 
-@misc{idea2025,
-  author       = {{Cục Thương mại điện tử và Kinh tế số}},
-  title        = {Cục Thương mại điện tử và Kinh tế số tổ chức tổng kết công tác năm 2024 và triển khai kế hoạch năm 2025},
-  organization = {{Bộ Công Thương}},
-  year         = {2025},
-  month        = jan,
-  url          = {https://idea.gov.vn/default.aspx?do=detail&id=2ac4b5bc-ddbe-4c25-8ddd-0a40b9dea02e&page=news},
-  urldate      = {2026-08-30},
-  note         = {Đăng ngày 03/01/2025; truy cập ngày 30/08/2026},
-  keywords     = {ch01, sec-ly-do, official-report}
-}
-
 @misc{metric2026,
   author       = {{Metric}},
   title        = {Thị trường thương mại điện tử Việt Nam năm 2025: Những chuyển dịch đáng chú ý},
@@ -176,7 +166,7 @@
 
 @article{lim2018,
   author   = {Lim, Stanley Frederick W. T. and Jin, Xin and Srai, Jagjit Singh},
-  title    = {The Implications of E-Commerce on Last-Mile Logistics Network Design: A Systematic Literature Review and Agenda for Future Research},
+  title    = {Consumer-Driven E-Commerce: A Literature Review, Design Framework, and Research Agenda on Last-Mile Logistics Models},
   journal  = {International Journal of Physical Distribution \& Logistics Management},
   year     = {2018},
   volume   = {48},
@@ -585,7 +575,7 @@
   title     = {Reinforcement Learning for Solving the Vehicle Routing Problem},
   booktitle = {Advances in Neural Information Processing Systems 31},
   year      = {2018},
-  pages     = {9861--9871},
+  pages     = {9839--9849},
   url       = {https://proceedings.neurips.cc/paper/2018/hash/9fb4651c05b2ed70fba5afe0b039a550-Abstract.html},
   keywords  = {ch02, deep-learning, reinforcement-learning, vrp, action-masking}
 }
@@ -658,6 +648,19 @@
   pages    = {159},
   month    = aug,
   keywords = {ch02, ch03, haversine, great-circle-distance}
+}
+
+@article{qureshi2002,
+  author   = {Qureshi, Mohammad A. and Hwang, Ho-Ling and Chin, Shih-Miao},
+  title    = {Comparison of Distance Estimates for Commodity Flow Survey: Great Circle Distances Versus Network-Based Distances},
+  journal  = {Transportation Research Record},
+  year     = {2002},
+  volume   = {1804},
+  number   = {1},
+  pages    = {212--216},
+  doi      = {10.3141/1804-28},
+  url      = {https://doi.org/10.3141/1804-28},
+  keywords = {ch02, great-circle-distance, road-network, distance-proxy}
 }
 
 @book{eiben2015,
@@ -733,4 +736,65 @@
   year      = {1977},
   isbn      = {0-201-07616-0},
   keywords  = {ch03, exploratory-data-analysis}
+}
+
+@techreport{unctad2024,
+  author      = {{United Nations Conference on Trade and Development}},
+  title       = {Digital Economy Report 2024: Shaping an Environmentally Sustainable and Inclusive Digital Future},
+  institution = {United Nations},
+  address     = {Geneva},
+  year        = {2024},
+  number      = {UNCTAD/DER/2024},
+  url         = {https://unctad.org/publication/digital-economy-report-2024},
+  urldate     = {2026-10-02},
+  keywords    = {ch01, e-commerce, digital-economy, official-report}
+}
+
+@techreport{vecom2026,
+  author      = {{Vietnam E-commerce Association}},
+  title       = {Báo cáo Chỉ số Thương mại điện tử Việt Nam 2026},
+  institution = {Vietnam E-commerce Association (VECOM)},
+  year        = {2026},
+  month       = may,
+  url         = {https://vecom.vn/bao-cao-chi-so-thuong-mai-dien-tu-viet-nam-2026},
+  urldate     = {2026-10-02},
+  keywords    = {ch01, vietnam, e-commerce, official-report}
+}
+
+@article{allen2018,
+  author   = {Allen, J. and Piecyk, M. and Piotrowska, M. and McLeod, F. and Cherrett, T. and Ghali, K. and Nguyen, T. and Bektas, T. and Bates, O. and Friday, A. and Wise, S. and Austwick, M.},
+  title    = {Understanding the Impact of E-Commerce on Last-Mile Light Goods Vehicle Activity in Urban Areas: The Case of London},
+  journal  = {Transportation Research Part D: Transport and Environment},
+  year     = {2018},
+  volume   = {61},
+  pages    = {325--338},
+  month    = jun,
+  doi      = {10.1016/j.trd.2017.07.020},
+  url      = {https://doi.org/10.1016/j.trd.2017.07.020},
+  keywords = {ch01, e-commerce, last-mile, delivery-operations}
+}
+
+@article{ishfaq2012,
+  author   = {Ishfaq, Rafay and Sox, Charles R.},
+  title    = {Design of Intermodal Logistics Networks with Hub Delays},
+  journal  = {European Journal of Operational Research},
+  year     = {2012},
+  volume   = {220},
+  number   = {3},
+  pages    = {629--641},
+  doi      = {10.1016/j.ejor.2012.03.010},
+  url      = {https://doi.org/10.1016/j.ejor.2012.03.010},
+  keywords = {ch02, intermodal-logistics, hub-delay, capacity}
+}
+
+@article{zamal2025,
+  author   = {Zamal, M. Arya and Schrotenboer, Albert H. and Van Woensel, Tom},
+  title    = {End-to-End Logistics in Metropolitan Areas: A Stochastic Dynamic Order-Assignment and Dispatching Problem},
+  journal  = {Transportation Research Part B: Methodological},
+  year     = {2025},
+  volume   = {199},
+  pages    = {103249},
+  doi      = {10.1016/j.trb.2025.103249},
+  url      = {https://doi.org/10.1016/j.trb.2025.103249},
+  keywords = {ch01, end-to-end-logistics, middle-mile, dynamic-dispatching}
 }

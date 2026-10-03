@@ -43,6 +43,8 @@ class GeneticAlgorithm:
         default_waiting_sec: float = 0.0,
         lambda_capacity: float = 0.0,
         lambda_time: float = 0.0,
+        node_index: Optional[dict] = None,
+        distance_matrix=None,
     ):
         self.location_dict = location_dict
         self.population_size = population_size
@@ -58,9 +60,16 @@ class GeneticAlgorithm:
         self.default_waiting_sec = default_waiting_sec
         self.lambda_capacity = lambda_capacity
         self.lambda_time = lambda_time
+        self.node_index = node_index
+        self.distance_matrix = distance_matrix
 
-        if random_seed is not None:
-            random.seed(random_seed)
+        self.random_seed = random_seed
+        self._rng = random.Random(random_seed)
+
+    def set_random_seed(self, random_seed: Optional[int]) -> None:
+        """Reset this GA instance without changing process-global RNG state."""
+        self.random_seed = random_seed
+        self._rng.seed(random_seed)
 
     def run(
         self,
@@ -68,8 +77,30 @@ class GeneticAlgorithm:
         hub_end: str,
         position_candidate_map: list,
         operational_context: Optional[dict] = None,
+        direct_route_distance: Optional[float] = None,
     ) -> GAResult:
         self._validate_position_candidate_map(position_candidate_map)
+
+        if not position_candidate_map:
+            chromosome = []
+            metrics = self.evaluate_components(
+                chromosome,
+                hub_start,
+                hub_end,
+                operational_context=operational_context,
+                distance_override=direct_route_distance,
+            )
+            return GAResult(
+                best_chromosome=chromosome,
+                best_route=build_full_route(hub_start, chromosome, hub_end),
+                best_distance=metrics["distance"],
+                best_fitness=metrics["fitness"],
+                best_capacity_penalty=metrics["capacity_penalty"],
+                best_time_penalty=metrics["time_penalty"],
+                history_best_distance=[metrics["distance"]],
+                history_best_fitness=[metrics["fitness"]],
+            )
+
         population = self._initialize_population(position_candidate_map)
 
         best_chromosome = None
@@ -81,18 +112,21 @@ class GeneticAlgorithm:
         history_best_fitness = []
 
         for _ in range(self.generations):
-            scored_population = [
-                (
-                    chromosome,
-                    self.evaluate_components(
+            if _ == 0:
+                evaluation_cache = {}
+            scored_population = []
+            for chromosome in population:
+                chromosome_key = tuple(chromosome)
+                metrics = evaluation_cache.get(chromosome_key)
+                if metrics is None:
+                    metrics = self.evaluate_components(
                         chromosome,
                         hub_start,
                         hub_end,
                         operational_context=operational_context,
-                    ),
-                )
-                for chromosome in population
-            ]
+                    )
+                    evaluation_cache[chromosome_key] = metrics
+                scored_population.append((chromosome, metrics))
 
             scored_population.sort(key=lambda x: x[1]["fitness"])
 
@@ -116,15 +150,15 @@ class GeneticAlgorithm:
                 parent1 = self._tournament_selection(scored_population)
                 parent2 = self._tournament_selection(scored_population)
 
-                if random.random() < self.crossover_rate:
+                if self._rng.random() < self.crossover_rate:
                     child1, child2 = self._crossover(parent1, parent2)
                 else:
                     child1, child2 = parent1.copy(), parent2.copy()
 
-                if random.random() < self.mutation_rate:
+                if self._rng.random() < self.mutation_rate:
                     child1 = self._mutate(child1, position_candidate_map)
 
-                if random.random() < self.mutation_rate:
+                if self._rng.random() < self.mutation_rate:
                     child2 = self._mutate(child2, position_candidate_map)
 
                 child1 = self._repair(child1, position_candidate_map)
@@ -151,7 +185,7 @@ class GeneticAlgorithm:
 
     def evaluate(self, chromosome: list, hub_start: str, hub_end: str) -> float:
         route = build_full_route(hub_start, chromosome, hub_end)
-        return route_distance(route, self.location_dict)
+        return self._route_distance(route)
 
     def evaluate_components(
         self,
@@ -159,9 +193,14 @@ class GeneticAlgorithm:
         hub_start: str,
         hub_end: str,
         operational_context: Optional[dict] = None,
+        distance_override: Optional[float] = None,
     ) -> dict:
         route = build_full_route(hub_start, chromosome, hub_end)
-        distance = route_distance(route, self.location_dict)
+        distance = (
+            self._route_distance(route)
+            if distance_override is None
+            else float(distance_override)
+        )
         capacity_penalty = self._capacity_penalty(route, operational_context)
         time_penalty = self._time_penalty(route, operational_context)
         fitness = (
@@ -199,9 +238,9 @@ class GeneticAlgorithm:
             available = [c for c in candidates if c not in used]
 
             if available:
-                gene = random.choice(available)
+                gene = self._rng.choice(available)
             else:
-                gene = random.choice(candidates)
+                gene = self._rng.choice(candidates)
 
             chromosome.append(gene)
             used.add(gene)
@@ -209,7 +248,7 @@ class GeneticAlgorithm:
         return chromosome
 
     def _tournament_selection(self, scored_population: list) -> list:
-        competitors = random.sample(scored_population, self.tournament_size)
+        competitors = self._rng.sample(scored_population, self.tournament_size)
         competitors.sort(key=lambda x: x[1]["fitness"])
         return competitors[0][0].copy()
 
@@ -218,7 +257,7 @@ class GeneticAlgorithm:
         child2 = []
 
         for i in range(len(parent1)):
-            if random.random() < 0.5:
+            if self._rng.random() < 0.5:
                 child1.append(parent1[i])
                 child2.append(parent2[i])
             else:
@@ -233,14 +272,14 @@ class GeneticAlgorithm:
         if len(chromosome) == 0:
             return chromosome
 
-        mutation_type = random.choice(["replace", "swap"])
+        mutation_type = self._rng.choice(["replace", "swap"])
 
         if mutation_type == "replace":
-            pos = random.randrange(len(chromosome))
+            pos = self._rng.randrange(len(chromosome))
             allowed = position_candidate_map[pos]
-            chromosome[pos] = random.choice(allowed)
+            chromosome[pos] = self._rng.choice(allowed)
         elif len(chromosome) >= 2:
-            i, j = random.sample(range(len(chromosome)), 2)
+            i, j = self._rng.sample(range(len(chromosome)), 2)
             chromosome[i], chromosome[j] = chromosome[j], chromosome[i]
 
         return chromosome
@@ -254,14 +293,15 @@ class GeneticAlgorithm:
             allowed = position_candidate_map[i]
 
             if gene not in allowed or gene in used:
-                chromosome[i] = random.choice(allowed)
+                unused_allowed = [candidate for candidate in allowed if candidate not in used]
+                chromosome[i] = self._rng.choice(unused_allowed or allowed)
 
             used.add(chromosome[i])
 
         return chromosome
 
     def _capacity_penalty(self, route: list, operational_context: Optional[dict]) -> float:
-        if not operational_context or self.lambda_capacity <= 0:
+        if not operational_context:
             return 0.0
 
         order_amount = operational_context.get("order_amount")
@@ -291,15 +331,29 @@ class GeneticAlgorithm:
             edge_time = self.edge_time_lookup.get(edge)
 
             if edge_time is None:
-                edge_distance = route_distance(list(edge), self.location_dict)
+                edge_distance = self._route_distance(list(edge))
                 edge_time = edge_distance * self.default_sec_per_km
 
             total_time += edge_time
 
         return total_time
 
+    def _route_distance(self, route: list) -> float:
+        if self.node_index is None or self.distance_matrix is None:
+            return route_distance(route, self.location_dict)
+
+        total_distance = 0.0
+        for start, end in zip(route, route[1:]):
+            total_distance += float(
+                self.distance_matrix[
+                    self.node_index[start],
+                    self.node_index[end],
+                ]
+            )
+        return total_distance
+
     def _time_penalty(self, route: list, operational_context: Optional[dict]) -> float:
-        if not operational_context or self.lambda_time <= 0:
+        if not operational_context:
             return 0.0
 
         time_limit_sec = operational_context.get("time_limit_sec")

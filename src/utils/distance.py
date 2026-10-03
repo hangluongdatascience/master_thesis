@@ -1,5 +1,7 @@
 import math
 
+import numpy as np
+
 
 def haversine(coord1, coord2):
     lat1, lon1 = coord1
@@ -45,3 +47,27 @@ def route_distance(route, location_dict):
         total_distance += haversine(coord_a, coord_b)
 
     return total_distance
+
+
+def build_distance_matrix(location_dict: dict) -> tuple[dict, np.ndarray]:
+    """Build a dense Haversine matrix for the small, fixed logistics-node set."""
+    node_ids = list(location_dict)
+    node_index = {node_id: position for position, node_id in enumerate(node_ids)}
+    coordinates = np.asarray([location_dict[node_id] for node_id in node_ids], dtype=float)
+    latitudes = np.radians(coordinates[:, 0])
+    longitudes = np.radians(coordinates[:, 1])
+
+    delta_latitudes = latitudes[:, None] - latitudes[None, :]
+    delta_longitudes = longitudes[:, None] - longitudes[None, :]
+    haversine_a = (
+        np.sin(delta_latitudes / 2.0) ** 2
+        + np.cos(latitudes[:, None])
+        * np.cos(latitudes[None, :])
+        * np.sin(delta_longitudes / 2.0) ** 2
+    )
+    haversine_a = np.clip(haversine_a, 0.0, 1.0)
+    matrix = 2.0 * 6371.0 * np.arctan2(
+        np.sqrt(haversine_a),
+        np.sqrt(1.0 - haversine_a),
+    )
+    return node_index, matrix

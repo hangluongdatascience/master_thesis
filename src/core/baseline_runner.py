@@ -188,7 +188,8 @@ def build_summary(results_df):
         num_failed_routes = len(results_df) - len(success_df)
 
     num_success_routes = len(success_df)
-    improved_df = success_df[success_df["improvement_km"] > 0]
+    # Treat sub-nanometre Haversine differences as numerical ties.
+    improved_df = success_df[success_df["improvement_km"] > 1e-9]
     num_improved_routes = len(improved_df)
     improved_route_pct = (
         (num_improved_routes / num_success_routes) * 100.0
@@ -226,6 +227,16 @@ def build_summary(results_df):
     for column in optional_avg_columns:
         if column in success_df.columns:
             summary[f"avg_{column}"] = success_df[column].mean()
+
+    for column in ["structurally_feasible", "operationally_feasible", "feasible"]:
+        if column in success_df.columns:
+            count = int(success_df[column].fillna(False).astype(bool).sum())
+            summary[f"num_{column}_routes"] = count
+            summary[f"{column}_pct"] = (
+                count / num_success_routes * 100.0
+                if num_success_routes > 0
+                else None
+            )
 
     return pd.DataFrame([summary])
 

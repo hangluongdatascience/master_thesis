@@ -32,10 +32,10 @@ Mạng lưới middle-mile có thể được mô hình hóa như một đồ th
     \centering
     \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter2/2.1.2_middle_mile_network_graph.png}
     \caption{Mô hình các node trong middle-mile network}
-    \label{fig:my_image}
+    \label{fig:middle-mile-network-ch2}
 \end{figure}
 
-Về mặt mô hình hóa, middle-mile là một mạng trong đó quyết định lựa chọn liên kết và node trung gian có quan hệ với mức hợp nhất hàng, tần suất điều phối và thời gian chờ. Greening, Dahan và Erera xây dựng mô hình thiết kế mạng middle-mile có nguồn--đích cố định, trong đó yêu cầu thời gian hoàn thành (lead time) được tích hợp trực tiếp vào quyết định hợp nhất và định tuyến \cite{greening2023}. Công trình này gợi ý rằng đánh giá tuyến middle-mile cần xét cả cấu trúc đường đi và thông tin thời gian, thay vì chỉ cộng dồn khoảng cách giữa các node.
+Hình~\ref{fig:middle-mile-network-ch2} minh họa các thành phần cơ bản của mạng lưới. Về mặt mô hình hóa, middle-mile là một mạng trong đó quyết định lựa chọn liên kết và node trung gian có quan hệ với mức hợp nhất hàng, tần suất điều phối và thời gian chờ. Greening, Dahan và Erera xây dựng mô hình thiết kế mạng middle-mile có nguồn--đích cố định, trong đó yêu cầu thời gian hoàn thành (lead time) được tích hợp trực tiếp vào quyết định hợp nhất và định tuyến \cite{greening2023}. Công trình này gợi ý rằng đánh giá tuyến middle-mile cần xét cả cấu trúc đường đi và thông tin thời gian, thay vì chỉ cộng dồn khoảng cách giữa các node.
 
 Trong luận văn, mạng lưới không được tối ưu đồng thời ở cấp toàn cục. Mỗi tuyến lịch sử được xem như một đường đi có hai đầu mút cố định. Tại mỗi vị trí trung gian, tập ứng viên được xây dựng từ các node cùng vùng với node lịch sử ở vị trí đó. Cách mô hình hóa này kế thừa một phần cấu trúc vận hành từ dữ liệu và giới hạn không gian tìm kiếm. Tuy nhiên, tối ưu độc lập từng tuyến không mô phỏng được trường hợp nhiều tuyến đồng thời chuyển tải sang cùng một node.
 
@@ -43,10 +43,10 @@ Trong luận văn, mạng lưới không được tối ưu đồng thời ở c
     \centering
     \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter2/2.1.3_middle_mile_route_model.png}
     \caption{Mô hình hóa tuyến middle-mile với hai đầu mút cố định và tập node ứng viên}
-    \label{fig:my_image}
+    \label{fig:middle-mile-route-model-ch2}
 \end{figure}
 
-Điều kiện ``cùng vùng'' cũng không đồng nghĩa với tương đương hoàn toàn về nghiệp vụ. Hai node cùng vùng có thể khác nhau về loại cơ sở, lịch khai thác, liên kết vận chuyển hoặc năng lực thực tế. Do đó, tập ứng viên theo vùng là một điều kiện thay thế ở mức dữ liệu; tuyến do thuật toán đề xuất vẫn cần được đối chiếu với quy tắc vận hành trước khi triển khai.
+Hình~\ref{fig:middle-mile-route-model-ch2} khái quát biến quyết định theo vị trí trong một tuyến. Điều kiện ``cùng vùng'' không đồng nghĩa với tương đương hoàn toàn về nghiệp vụ. Hai node cùng vùng có thể khác nhau về loại cơ sở, lịch khai thác, liên kết vận chuyển hoặc năng lực thực tế. Do đó, tập ứng viên theo vùng là một điều kiện thay thế ở mức dữ liệu; tuyến do thuật toán đề xuất vẫn cần được đối chiếu với quy tắc vận hành trước khi triển khai.
 
 
 \subsection{Các yếu tố ảnh hưởng đến thiết kế tuyến}
@@ -78,10 +78,10 @@ Các công trình liên quan được tổng hợp thành năm nhóm chính: n�
     \centering
     \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter2/2.2.1_knowledgebased.png}
     \caption{Sơ đồ tổng quan các nhóm nghiên cứu liên quan đến luận văn}
-    \label{fig:my_image}
+    \label{fig:literature-groups-ch2}
 \end{figure}
 
-Cách tổ chức này kết hợp hai trục phân tích. Trục thứ nhất tập trung vào đặc điểm và các biến thể của bài toán định tuyến, trong khi trục thứ hai tập trung vào các họ phương pháp được sử dụng để tìm kiếm nghiệm. Khả năng mở rộng và các phương pháp dựa trên học máy được xem như những hướng phân tích bổ sung nhằm soi chiếu phương pháp của luận văn trong một bối cảnh rộng hơn. Do đó, một số công trình có thể được đề cập ở nhiều mục khi cần làm rõ những khía cạnh khác nhau của nó. Tuy nhiên, những đóng góp chính và nội dung cốt lõi của mỗi công trình chỉ được phân tích chi tiết tại vị trí phù hợp nhất trong phần này.
+Cách tổ chức này kết hợp hai trục phân tích. Trục thứ nhất tập trung vào đặc điểm và các biến thể của bài toán định tuyến, trong khi trục thứ hai tập trung vào các họ phương pháp được sử dụng để tìm kiếm nghiệm. Khả năng mở rộng và các phương pháp dựa trên học máy được xem như những hướng phân tích bổ sung nhằm soi chiếu phương pháp của luận văn trong một bối cảnh rộng hơn. Do đó, một số công trình có thể được đề cập ở nhiều mục khi cần làm rõ những khía cạnh khác nhau của nó. Tuy nhiên, những đóng góp chính và nội dung cốt lõi của mỗi công trình chỉ được phân tích chi tiết tại vị trí phù hợp nhất. Năm nhóm này được khái quát trong Hình~\ref{fig:literature-groups-ch2}.
 
 \subsection{Nền tảng và các biến thể của bài toán định tuyến}
 
@@ -89,7 +89,7 @@ Cách tổ chức này kết hợp hai trục phân tích. Trục thứ nhất t
 
 Dantzig và Ramser đặt nền móng cho Vehicle Routing Problem thông qua bài toán điều phối xe chở nhiên liệu từ một kho nhiên liệu trung tâm đến nhiều trạm có nhu cầu và giới hạn sức chứa \cite{dantzig1959}. Công trình cho thấy rằng bài toán định tuyến không chỉ đi tìm một chu trình ngắn mà còn phải phân chia nhu cầu cho nhiều chuyến dưới ràng buộc sức chứa. Từ nền tảng này, VRP phát triển thành một họ các bài toán với nhiều biến thể về kho hàng (depot), cửa sổ thời gian (time window), thu gom và giao hàng (pickup--delivery), chu kỳ phục vụ và cấu trúc mạng lưới \cite{laporte2009}.
 
-VRP vì vậy cung cấp một hệ quy chiếu chung để mô tả các quyết định về tuyến, nhu cầu và ràng buộc. Tuy nhiên, đơn vị quyết định của luận văn không phải tập chuyến xe phục vụ khách hàng mà là chuỗi node logistics trung gian giữa hai hub cố định. Do đó, VRP được sử dụng làm nền tảng để mô hình hóa và so sánh, không phải tên gọi đồng nhất của bài toán thực nghiệm.
+VRP vì vậy cung cấp một hệ quy chiếu chung để mô tả các quyết định về tuyến, nhu cầu và ràng buộc. Bài toán trong luận văn có thể được xem là một trường hợp chuyên biệt có liên hệ với họ bài toán VRP, trong đó đơn vị quyết định không phải tập chuyến xe phục vụ khách hàng mà là chuỗi node logistics trung gian giữa hai hub cố định. Cách định vị này cho phép kế thừa nền tảng mô hình hóa và phương pháp giải của VRP, đồng thời làm rõ những quyết định không nằm trong phạm vi nghiên cứu.
 
 \paragraph{Các biến thể và cơ chế mô hình hóa ràng buộc.}
 Các biến thể VRP được hình thành khi bổ sung những quyết định hoặc ràng buộc khác nhau. Capacitated VRP bổ sung nhu cầu khách hàng và sức chứa phương tiện từ nền tảng của Dantzig và Ramser \cite{dantzig1959}. VRP with Time Windows yêu cầu khách hàng được phục vụ trong khoảng thời gian xác định \cite{solomon1987}; biến thể soft time windows cho phép trễ nhưng gắn thêm phạt (penalty) \cite{taillard1997}. Multi-depot VRP cho phép nhiều kho và bổ sung quyết định gán tuyến hoặc khách hàng cho kho, còn Periodic VRP lựa chọn ngày phục vụ trong một kỳ kế hoạch \cite{vidal2012}.
@@ -122,7 +122,7 @@ Lân cận gần  (Nearest Neighbor) là một thuật toán heuristic tham lam 
 
 Local Search cải thiện một nghiệm bằng các phép biến đổi trong lân cận. Với bài toán tuyến, các toán tử thường gặp gồm đổi chỗ hai node, chuyển một node sang vị trí khác, đảo một đoạn, 2-opt hoặc 3-opt. Phép 2-opt loại hai cạnh rồi nối lại hai đoạn theo cách khác; 3-opt mở rộng bằng cách loại ba cạnh. Savelsbergh nghiên cứu k-interchange cho bài toán có time window và chú trọng giảm chi phí kiểm tra tính khả thi của một bước di chuyển \cite{savelsbergh1985}.
 
-Ưu điểm của các phương pháp heuristic kể trên là tốc độ, tính đơn giản và khả năng cung cấp đường cơ sở (baseline) rõ ràng. Nhược điểm của chúng là sự phụ thuộc vào nghiệm khởi tạo và có thể dừng tại cực trị địa phương. Trong luận văn, Nearest Neighbor được dùng làm đường cơ sở với một điều chỉnh quan trọng: chỉ các node trung gian lịch sử được sắp xếp lại, còn hub đầu và hub cuối được giữ nguyên. Phương pháp này không được phép chọn node thay thế theo vùng như GA, do đó hai phương pháp hoạt động trên hai không gian tìm kiếm khác nhau.
+Ưu điểm của các phương pháp heuristic kể trên là tốc độ, tính đơn giản và khả năng cung cấp đường cơ sở rõ ràng. Nhược điểm của chúng là sự phụ thuộc vào nghiệm khởi tạo và có thể dừng tại cực trị địa phương. Luận văn sử dụng hai biến thể baseline. \textit{NN-Historical} chỉ sắp xếp các node trung gian lịch sử nên tạo mốc tham chiếu trên không gian hoán vị hẹp. \textit{NN-Candidate} lần lượt chọn node gần nhất trong tập ứng viên của từng vị trí, nhờ đó sử dụng cùng tập ứng viên với GA; tuy nhiên, ngân sách tìm kiếm của heuristic tham lam vẫn nhỏ hơn GA.
 
 \paragraph{Metaheuristic dựa trên quỹ đạo.}
 
@@ -136,7 +136,7 @@ Cần phân biệt ý nghĩa của ràng buộc giữa các nghiên cứu. Xu--K
 
 Bräysy sử dụng Variable Neighborhood Search cho VRPTW, thay đổi có hệ thống giữa nhiều cấu trúc lân cận và thử nghiệm trên các instance 100, 200, 400 khách hàng cùng hai bài toán thực tế \cite{braysy2003}. Ropke và Pisinger phát triển Adaptive Large Neighborhood Search trên hơn 350 instance, tối đa 500 yêu cầu vận chuyển; mức độ sử dụng các toán tử phá và tái tạo được cập nhật từ hiệu quả lịch sử \cite{ropke2006}. Các công trình này cho thấy chất lượng metaheuristic thường đến từ sự phối hợp giữa lân cận, cơ chế chấp nhận, phạt và chiến lược thích nghi.
 
-Trong luận văn, nhóm heuristic và trajectory-based metaheuristic cung cấp hai vai trò chính. Thứ nhất, Nearest Neighbor tạo một baseline đơn giản để đánh giá mức cải thiện của phương pháp tiến hóa. Thứ hai, các nghiên cứu về tìm kiếm cục bộ, nghiệm không khả thi và  cung cấp cơ sở để xem xét cách điều khiển quá trình tìm kiếm khi nghiệm chịu nhiều tín hiệu đánh giá khác nhau.
+Trong luận văn, nhóm heuristic và trajectory-based metaheuristic cung cấp hai vai trò chính. Thứ nhất, Nearest Neighbor tạo một baseline đơn giản để đánh giá mức cải thiện của phương pháp tiến hóa. Thứ hai, các nghiên cứu về tìm kiếm cục bộ và nghiệm không khả thi cung cấp cơ sở để xem xét cách điều khiển quá trình tìm kiếm khi nghiệm chịu nhiều tín hiệu đánh giá khác nhau.
 
 \subsection{Metaheuristic dựa trên quần thể và tính toán tiến hóa}
 
@@ -148,7 +148,7 @@ Particle Swarm Optimization vốn hoạt động trong không gian liên tục; 
 
 Trong hướng nghiên cứu tiến hóa, Prins đề xuất một evolutionary algorithm cho CVRP sử dụng giant tour không chứa dấu phân tách chuyến, sau đó áp dụng thủ tục Split và local search \cite{prins2004}. Decoder tạo tập tuyến từ hoán vị và xử lý capacity theo cấu trúc Split; công trình cho thấy hiệu quả của EA phụ thuộc không chỉ vào lai ghép và đột biến mà còn vào biểu diễn, giải mã và quá trình cải thiện cục bộ.
 
-Nagata, Bräysy và Dullaert phát triển memetic algorithm sử dụng Edge Assembly Crossover cho VRPTW; cá thể con có thể tạm thời vi phạm capacity hoặc time window, còn hàm phạt kết hợp với tìm kiếm cục bộ hướng quá trình tìm kiếm về miền khả thi \cite{nagata2010}. Thuật toán được so sánh trên 356 instance Solomon và Gehring--Homberger, đồng thời cải thiện nhiều nghiệm tốt nhất đã biết tại thời điểm công bố. Công trình có liên hệ trực tiếp với luận văn về việc phối hợp evolutionary search, phạt và tìm kiếm cục bộ. Tuy nhiên, cơ chế sửa chữa trong luận văn chỉ điều chỉnh gene theo tập ứng viên và cấu trúc nghiệm; các vi phạm proxy vẫn được giữ lại để chịu giá trị phjat tương ứng trong hàm mục tiêu.
+Nagata, Bräysy và Dullaert phát triển memetic algorithm sử dụng Edge Assembly Crossover cho VRPTW; cá thể con có thể tạm thời vi phạm capacity hoặc time window, còn hàm phạt kết hợp với tìm kiếm cục bộ hướng quá trình tìm kiếm về miền khả thi \cite{nagata2010}. Thuật toán được so sánh trên 356 instance Solomon và Gehring--Homberger, đồng thời cải thiện nhiều nghiệm tốt nhất đã biết tại thời điểm công bố. Công trình có liên hệ trực tiếp với luận văn về việc phối hợp evolutionary search, phạt và tìm kiếm cục bộ. Tuy nhiên, cơ chế sửa chữa trong luận văn chỉ điều chỉnh gene theo tập ứng viên và cấu trúc nghiệm; các vi phạm proxy vẫn được giữ lại để chịu giá trị phạt tương ứng trong hàm mục tiêu.
 
 Vidal và cộng sự đề xuất Hybrid Genetic Algorithm cho các bài toán Multi-Depot VRP và Periodic VRP, kết hợp khả năng khám phá của quần thể với cơ chế cải thiện lân cận và quản lý đa dạng \cite{vidal2012}. Phiên bản mã nguồn mở HGS-CVRP tiếp tục phát triển hướng tiếp cận này thông qua việc duy trì đồng thời các quần thể khả thi và không khả thi, sử dụng cơ chế phạt thích nghi, tìm kiếm cục bộ và vùng lân cận SWAP* \cite{vidal2022}. Xu hướng này cho thấy các bộ giải tiến hóa hiện đại cho bài toán định tuyến thường được xây dựng dưới dạng các phương pháp lai, trong đó hiệu quả không chỉ đến từ các toán tử lai ghép và đột biến mà còn từ cách biểu diễn nghiệm, chiến lược tìm kiếm cục bộ, cơ chế quản lý đa dạng quần thể và phương pháp xử lý ràng buộc.
 
@@ -167,11 +167,11 @@ Tuy cùng liên quan đến khả năng mở rộng nhưng FILO/FILO2 và luận
 
 \paragraph{Học sâu và học tăng cường trong tối ưu tuyến.}
 
-Một hướng nghiên cứu bổ sung là học trực tiếp chính sách xây dựng nghiệm thay vì thiết kế toàn bộ quy tắc tìm kiếm thủ công. Pointer Network do Vinyals, Fortunato và Jaitly đề xuất sử dụng cơ chế chú ý (attention) để trực tiếp trỏ tới các phần tử đầu vào thay vì dự đoán từ một từ điển đầu ra cố định, nhờ đó có thể tạo ra các chuỗi đầu ra có độ dài thay đổi theo từng instance \cite{vinyals2015}. Mô hình gốc được huấn luyện có giám sát và cần các chuỗi đích do bộ giải tạo ra; kiến trúc này đặt nền tảng cho Phương pháp xây dựng nghiệm bằng mạng nơ-ron (neural construction) trong các bài toán tổ hợp. Bello và cộng sự sau đó đề xuất sử dụng phương pháp độ dốc chính sách (policy gradient) để tối ưu trực tiếp độ dài hành trình (tour length), qua đó loại bỏ yêu cầu phải có nghiệm tối ưu làm dữ liệu gán nhãn cho mọi instance \cite{bello2016}.
+Một hướng nghiên cứu bổ sung là học trực tiếp chính sách xây dựng nghiệm thay vì thiết kế toàn bộ quy tắc tìm kiếm thủ công. Pointer Network do Vinyals, Fortunato và Jaitly đề xuất sử dụng cơ chế chú ý (attention) để trực tiếp trỏ tới các phần tử đầu vào thay vì dự đoán từ một từ điển đầu ra cố định, nhờ đó có thể tạo ra các chuỗi đầu ra có độ dài thay đổi theo từng instance \cite{vinyals2015}. Mô hình gốc được huấn luyện có giám sát và cần các chuỗi đích do bộ giải tạo ra; kiến trúc này đặt nền tảng cho phương pháp xây dựng nghiệm bằng mạng nơ-ron (neural construction) trong các bài toán tổ hợp. Bello và cộng sự sau đó đề xuất sử dụng phương pháp độ dốc chính sách (policy gradient) để tối ưu trực tiếp độ dài hành trình (tour length), qua đó loại bỏ yêu cầu phải có nghiệm tối ưu làm dữ liệu gán nhãn cho mọi instance \cite{bello2016}.
 
 Công trình của Bello và cộng sự thực nghiệm hướng tiếp cận này trên TSP đến 100 node. Nazari và cộng sự mở rộng bài toán sang VRP với các quy mô 10, 20, 50 và 100 nút. Trạng thái của môi trường được cập nhật động để phản ánh nhu cầu chưa được phục vụ, còn cơ chế che dấu hành động (action masking) được sử dụng để loại bỏ ngay từ đầu các quyết định không thỏa mãn ràng buộc \cite{nazari2018}. Cách tiếp cận này tương ứng với cơ chế xử lý ràng buộc cứng. Ngược lại, luận văn áp dụng cơ chế xử lý ràng buộc mềm, trong đó các vi phạm về sức chứa và thời gian không bị loại bỏ ngay mà được phản ánh thông qua các thành phần phạt trong hàm mục tiêu.
 
-Kool, van Hoof và Welling sử dụng kiến trúc attention cùng REINFORCE với hợp với mức cơ sở cuốn chiếu tham lam (greedy rollout baseline) cho nhiều bài toán định tuyến, trong đó có TSP và CVRP đến 100 nodes \cite{kool2019}. POMO của Kwon và cộng sự khai thác nhiều điểm khởi đầu tương đương trên các instance CVRP 20, 50 và 100 node để tạo nhiều quỹ đạo(trajectory) và giảm phương sai huấn luyện \cite{kwon2020}. Nhiều quỹ đạo của POMO không đồng nghĩa với quần thể tiến hóa, vì chúng không được cập nhật bằng chọn lọc, lai ghép và đột biến như GA.
+Kool, van Hoof và Welling sử dụng kiến trúc attention cùng REINFORCE kết hợp với mức cơ sở cuốn chiếu tham lam (greedy rollout baseline) cho nhiều bài toán định tuyến, trong đó có TSP và CVRP đến 100 node \cite{kool2019}. POMO của Kwon và cộng sự khai thác nhiều điểm khởi đầu tương đương trên các instance CVRP 20, 50 và 100 node để tạo nhiều quỹ đạo (trajectory) và giảm phương sai huấn luyện \cite{kwon2020}. Nhiều quỹ đạo của POMO không đồng nghĩa với quần thể tiến hóa, vì chúng không được cập nhật bằng chọn lọc, lai ghép và đột biến như GA.
 
 Ưu điểm tiềm năng của neural construction là thời gian suy luận nhanh sau huấn luyện và khả năng học heuristic từ phân bố dữ liệu. Tuy nhiên, phương pháp này cũng tồn tại nhiều hạn chế bao gồm chi phí huấn luyện, yêu cầu dữ liệu, khả năng suy giảm khi phân bố hoặc kích thước kiểm thử khác dữ liệu huấn luyện, và khó tích hợp những quy tắc nghiệp vụ thường xuyên thay đổi \cite{nazari2018}. Luận văn không lựa chọn hướng này vì mục tiêu là tối ưu trực tiếp từng tuyến mà không cần giai đoạn huấn luyện chính sách. Học sâu và học tăng cường vẫn là hướng mở rộng tiềm năng khi có dữ liệu ổn định cùng giao thức đánh giá ngoài phân bố phù hợp.
 
@@ -181,11 +181,11 @@ Nhìn chung, các nghiên cứu về khả năng mở rộng và các phương p
 
 Tổng quan tài liệu cho thấy các nhóm phương pháp tiếp cận bài toán định tuyến từ những góc độ khác nhau. Các phương pháp tối ưu chính xác cung cấp mô hình toán học chặt chẽ, khả năng xác định nghiệm tối ưu hoặc cận, đồng thời tạo nền tảng cho việc biểu diễn các ràng buộc phức tạp \cite{kolen1987,desrochers1992,baldacci2004,fukasawa2006}. Tuy nhiên, chi phí tính toán và độ phức tạp triển khai có thể tăng đáng kể khi kích thước bài toán hoặc số lượng ràng buộc tăng. Trong phạm vi luận văn, nhóm phương pháp này chủ yếu cung cấp nền tảng mô hình hóa và cách nhìn về tính khả thi, thay vì được lựa chọn làm phương pháp giải chính cho quy trình phải xử lý lặp lại trên số lượng lớn bản ghi tuyến.
 
-Các heuristic cổ điển và phương pháp tìm kiếm cục bộ ưu tiên tốc độ, tính đơn giản và khả năng diễn giải. Savings Algorithm, insertion heuristic và các toán tử local search cho thấy hiệu quả của việc khai thác trực tiếp cấu trúc bài toán để nhanh chóng xây dựng hoặc cải thiện nghiệm \cite{clarke1964,savelsbergh1985,solomon1987}. Trong nghiên cứu này, Nearest Neighbor được sử dụng làm phương pháp cơ sở vì có cơ chế rõ ràng và chi phí thấp. Tuy nhiên, các quyết định mang tính cục bộ và sự phụ thuộc vào nghiệm khởi tạo hạn chế khả năng khám phá những cấu hình tuyến khác biệt đáng kể so với nghiệm ban đầu.
+Các heuristic cổ điển và phương pháp tìm kiếm cục bộ ưu tiên tốc độ, tính đơn giản và khả năng diễn giải. Savings Algorithm, insertion heuristic và các toán tử local search cho thấy hiệu quả của việc khai thác trực tiếp cấu trúc bài toán để nhanh chóng xây dựng hoặc cải thiện nghiệm \cite{clarke1964,savelsbergh1985,solomon1987}. Trong nghiên cứu này, \textit{NN-Historical} được dùng làm mốc tham chiếu trên không gian hoán vị, còn \textit{NN-Candidate} kiểm soát ảnh hưởng của tập ứng viên khi so sánh với GA. Tuy nhiên, các quyết định tham lam và sự phụ thuộc vào thứ tự xây dựng hạn chế khả năng khám phá những cấu hình khác biệt đáng kể.
 
 Các metaheuristic dựa trên quỹ đạo mở rộng local search bằng những cơ chế giúp quá trình tìm kiếm thoát khỏi cực trị địa phương hoặc chấp nhận có kiểm soát các nghiệm kém và nghiệm không khả thi. Simulated Annealing, Tabu Search, Variable Neighborhood Search và Adaptive Large Neighborhood Search cho thấy chất lượng tìm kiếm không chỉ phụ thuộc vào neighborhood mà còn liên quan đến tiêu chí chấp nhận, penalty và cơ chế thích nghi \cite{osman1993,gendreau1994,xu1996,taillard1997,braysy2003,ropke2006}. Đặc biệt, các công trình của Xu và Kelly, Taillard và cộng sự cung cấp tiền lệ cho việc đưa mức vi phạm vào hàm đánh giá thay vì luôn loại bỏ nghiệm ngay khi phát sinh vi phạm. Tuy nhiên, capacity và time trong các nghiên cứu này tương ứng với sức chứa phương tiện hoặc time window khách hàng, không đồng nhất với các proxy vận hành được sử dụng trong luận văn.
 
-Trong nhóm các phương pháp dựa trên quần thể, các nghiên cứu cho thấy hiệu quả của phương pháp không chỉ đến từ việc duy trì nhiều nghiệm cùng lúc mà còn phụ thuộc mạnh vào biểu diễn, decoder, toán tử tìm kiếm và cơ chế xử lý ràng buộc. Các nghiên cứu về ACO và PSO minh họa những cách tiếp cận quần thể khác nhau \cite{gambardella1999,ai2009}, trong khi các phương pháp tiến hóa của Prins, Nagata và cộng sự, cùng Hybrid Genetic Search của Vidal và cộng sự cho thấy vai trò của biểu diễn nghiệm, local search, diversity management và penalty trong các bộ giải định tuyến hiện đại \cite{prins2004,nagata2010,vidal2012,vidal2022}. Đây là nhóm có liên hệ trực tiếp nhất với luận văn vì Genetic Algorithm được lựa chọn làm khung tìm kiếm chính. Tuy nhiên, luận văn không hướng tới xây dựng một bộ giải CVRP tốt nhất ; trọng tâm nằm ở việc điều chỉnh representation, tập ứng viên, toán tử và hàm đánh giá cho cấu trúc tuyến middle-mile trong dữ liệu nghiên cứu.
+Trong nhóm các phương pháp dựa trên quần thể, các nghiên cứu cho thấy hiệu quả của phương pháp không chỉ đến từ việc duy trì nhiều nghiệm cùng lúc mà còn phụ thuộc mạnh vào biểu diễn, decoder, toán tử tìm kiếm và cơ chế xử lý ràng buộc. Các nghiên cứu về ACO và PSO minh họa những cách tiếp cận quần thể khác nhau \cite{gambardella1999,ai2009}, trong khi các phương pháp tiến hóa của Prins, Nagata và cộng sự, cùng Hybrid Genetic Search của Vidal và cộng sự cho thấy vai trò của biểu diễn nghiệm, local search, diversity management và penalty trong các bộ giải định tuyến hiện đại \cite{prins2004,nagata2010,vidal2012,vidal2022}. Đây là nhóm có liên hệ trực tiếp nhất với luận văn vì Genetic Algorithm được lựa chọn làm khung tìm kiếm chính. Tuy nhiên, luận văn không hướng tới xây dựng một bộ giải CVRP tốt nhất; trọng tâm nằm ở việc điều chỉnh representation, tập ứng viên, toán tử và hàm đánh giá cho cấu trúc tuyến middle-mile trong dữ liệu nghiên cứu.
 
 Các nghiên cứu về khả năng mở rộng bổ sung một góc nhìn khác về hiệu quả triển khai. Granular Tabu Search, FILO và FILO2 cho thấy việc giới hạn neighborhood, tiền tính toán và giảm số phép đánh giá có thể đóng vai trò quan trọng khi quy mô bài toán tăng \cite{toth2003,accorsi2021,accorsi2024}. Tuy nhiên, dạng quy mô của các nghiên cứu này chủ yếu là một instance có rất nhiều khách hàng, trong khi dữ liệu của luận văn gồm số lượng lớn các instance nhỏ. Vì vậy, thách thức chính trong nghiên cứu hiện tại nằm ở thông lượng (throughput) trên toàn bộ tập dữ liệu, khả năng tái sử dụng lookup và thống kê, cũng như giới hạn không gian ứng viên cho từng tuyến.
 
@@ -195,10 +195,12 @@ Từ các nhóm nghiên cứu trên, có thể thấy khoảng trống mà luậ
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter2/2_2_2_gap_research.png}
+    \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter2/2.2.2_gap_research.png}
     \caption{Sơ đồ tổng hợp khoảng trống nghiên cứu và tính kế thừa của luận văn}
-    \label{fig:my_image}
+    \label{fig:research-gap-ch2}
 \end{figure}
+
+Khoảng trống ứng dụng và phần kế thừa từ các nhóm phương pháp được khái quát trong Hình~\ref{fig:research-gap-ch2}.
 
 Trên cơ sở đó, luận văn lựa chọn Genetic Algorithm như một khung tính toán tiến hóa cho phép duy trì và khám phá đồng thời nhiều cấu trúc tuyến. Nhiễm sắc thể (chromosome) được thiết kế để biểu diễn trực tiếp chuỗi node trung gian, tập ứng viên theo vùng giới hạn miền giá trị của từng gene, trong khi các toán tử lai ghép, đột biến và repair duy trì cấu trúc nghiệm hợp lệ. Các tín hiệu về năng lực xử lý và thời gian được đưa vào hàm đánh giá dưới dạng penalty mềm thay vì được diễn giải như các ràng buộc vận hành tuyệt đối. Cách tiếp cận này nhằm đánh giá khả năng áp dụng tính toán tiến hóa vào tái cấu trúc tuyến middle-mile trong bối cảnh dữ liệu thực tế của thương mại điện tử, chứ không nhằm khẳng định tổ hợp quyết định này chưa từng xuất hiện trong toàn bộ tài liệu khoa học.
 
@@ -298,7 +300,7 @@ Phương pháp này có ưu điểm là chỉ cần tọa độ, tính toán nha
 
 \subsection{Phương pháp Lân cận gần}
 
-Lân cận gần hay Nearest Neighbor là một dạng heuristic tham lam. Từ node hiện tại, thuật toán chọn node chưa thăm có khoảng cách với node hiện tại nhỏ nhất làm node kế tiếp. Trong biến thể của luận văn, hub đầu và hub cuối được giữ cố định; thuật toán chỉ sắp xếp lại các node trung gian đã xuất hiện trong tuyến lịch sử.
+Lân cận gần hay Nearest Neighbor là một dạng heuristic tham lam. Từ node hiện tại, thuật toán chọn node chưa thăm có khoảng cách với node hiện tại nhỏ nhất làm node kế tiếp. Trong biến thể fixed hub của luận văn, hub đầu và hub cuối được giữ cố định; thuật toán chỉ sắp xếp lại các node trung gian đã xuất hiện trong tuyến lịch sử.
 
 \begin{algorithm}[htbp]
     \caption{Nearest Neighbor với hub đầu--cuối cố định}
@@ -320,7 +322,11 @@ Lân cận gần hay Nearest Neighbor là một dạng heuristic tham lam. Từ 
     \end{algorithmic}
 \end{algorithm}
 
-Với $m$ node trung gian và cách cài đặt tìm tuyến tính, số phép so sánh xấp xỉ $m+(m-1)+\cdots+1$. Độ phức tạp thời gian là $O(m^2)$ và bộ nhớ bổ sung là $O(m)$. Nearest Neighbor nhanh, không cần hiệu chỉnh tham số và dễ tái lập. Tuy nhiên, thuật toán không xét tác động dài hạn của lựa chọn hiện tại, không cho phép thay node và không bảo đảm tìm được tuyến tối ưu \cite{rosenkrantz1977}.
+Các bước của baseline fixed hub được trình bày trong Thuật toán~\ref{algo:fixed-end-nearest-neighbor}.
+
+Với $m$ node trung gian và cách cài đặt tìm tuyến tính, số phép so sánh xấp xỉ $m+(m-1)+\cdots+1$. Độ phức tạp thời gian là $O(m^2)$ và bộ nhớ bổ sung là $O(m)$. Nearest Neighbor nhanh, không cần hiệu chỉnh tham số và dễ tái lập. Tuy nhiên, thuật toán không xét tác động dài hạn của lựa chọn hiện tại và không bảo đảm tìm được tuyến tối ưu \cite{rosenkrantz1977}.
+
+Biến thể \textit{NN-Candidate} thay tập \texttt{remaining} bằng tập ứng viên hợp lệ tại từng vị trí. Thuật toán ưu tiên node gần nhất chưa được dùng; nếu không còn ứng viên chưa dùng, nó chọn trong toàn bộ tập ứng viên của vị trí. Biến thể này giữ hai hub, số vị trí và quy tắc vùng giống GA, nhưng chỉ xây dựng một nghiệm tham lam. Vì vậy, đây là baseline kiểm soát ảnh hưởng của tập ứng viên, không phải một thuật toán đề xuất mới hoặc một so sánh ngang bằng về ngân sách tìm kiếm.
 
 \subsection{Thuật toán di truyền trong tính toán tiến hóa}
 
@@ -352,6 +358,8 @@ Một GA tổng quát duy trì quần thể cá thể, đánh giá chất lượ
         \State \Return Tuyến đầy đủ được dựng từ $best$, $v_s$ và $v_t$
     \end{algorithmic}
 \end{algorithm}
+
+Thuật toán~\ref{algo:genetic-algorithm-framework} khái quát vòng lặp tiến hóa được cụ thể hóa trong Chương~\ref{chapter:Proposed}.
 
 
 \subsubsection{Biểu diễn nhiễm sắc thể}
@@ -389,42 +397,40 @@ trong đó $D(r)$ là tổng khoảng cách, $P_C(r)$ là capacity penalty, $P_T
 Chọn lọc giao đấu (tournament selection) lấy ngẫu nhiên $k$ cá thể trong quần thể và chọn cá thể có giá trị hàm đánh giá nhỏ nhất làm cha hoặc mẹ. Phương pháp có chi phí thấp, không cần chuyển fitness thành xác suất dương và cho phép điều chỉnh áp lực chọn lọc thông qua $k$. Nếu tournament quá lớn, quần thể có thể nhanh mất đa dạng; nếu quá nhỏ, áp lực cải thiện có thể yếu.
 
 
-\subsubsection{Lai ghép}
+\subsubsection{Phép toán lai ghép (\textit{Crossover Operator})}
 
-Thuật toán sử dụng uniform crossover theo gene. Tại mỗi vị trí $i$, gene của offspring được lấy từ một trong hai cha mẹ với xác suất ngang nhau. Với hai cha mẹ $\mathbf{p}^{(1)}$ và $\mathbf{p}^{(2)}$, gene con có dạng:
+Thuật toán áp dụng cơ chế lai ghép đồng đều theo từng gen (\textit{Uniform Crossover}). Tại mỗi vị trí gen $i$, gen của cá thể con (\textit{offspring}) được kế thừa từ một trong hai cá thể cha mẹ với xác suất tương đương nhau. Cho hai cá thể cha mẹ $\mathbf{p}^{(1)}$ và $\mathbf{p}^{(2)}$, gen tương ứng của cá thể con được xác định theo công thức:
 
 \begin{equation}
-    x_i=
+    x_i =
     \begin{cases}
-        p_i^{(1)}, & \text{với xác suất } 0.5,\\
-        p_i^{(2)}, & \text{với xác suất } 0.5.
+        p_i^{(1)}, & \text{với xác suất } 0{,}5,\\
+        p_i^{(2)}, & \text{với xác suất } 0{,}5.
     \end{cases}
     \label{eq:uniform-crossover}
 \end{equation}
 
-Cơ chế này giúp bảo tồn các lựa chọn node tốt tại từng vị trí, nhưng không duy trì trực tiếp cấu trúc cạnh như các phép lai ghép chuyên biệt cho bài toán định tuyến. Do đó, cá thể con (offspring) có thể xuất hiện các node trùng lặp và cần phải trải qua bước hiệu chỉnh (repair).
+Cơ chế lai ghép này hỗ trợ bảo tồn hiệu quả các phương án lựa chọn nút (\textit{node}) tối ưu tại từng vị trí riêng biệt, nhưng không trực tiếp duy trì cấu trúc liên kết cạnh (\textit{edge structure}) như các phép lai ghép chuyên biệt dành cho bài toán định tuyến. Do đó, cá thể con sau phép lai ghép có nguy cơ xuất hiện các nút trùng lặp và bắt buộc phải trải qua bước sửa đổi nghiệm (\textit{repair operator}) để đảm bảo tính hợp lệ.
+
+\subsubsection{Phép toán đột biến (\textit{Mutation Operator})}
+
+Thuật toán kết hợp hai cơ chế đột biến độc lập: đột biến thay thế (\textit{replace mutation}) và đột biến hoán đổi (swap mutation). Phép đột biến thay thế lựa chọn ngẫu nhiên một vị trí gen và thay thế gen hiện tại bằng một node khác thuộc tập ứng viên (candidate set) của vị trí đó. Trong khi đó, phép đột biến hoán đổi chọn hai vị trí gen bất kỳ trên tuyến đường và hoán đổi vị trí của chúng cho nhau. Nếu đột biến thay thế đóng vai trò mở rộng không gian tìm kiếm thông qua việc khám phá các nút ứng viên mới, thì đột biến hoán đổi tập trung điều chỉnh cấu trúc thứ tự hành trình của tuyến đường. Do thao tác hoán đổi có thể đưa một gen sang vị trí mới mà gen đó không thuộc tập ứng viên hợp lệ, bước sửa đổi nghiệm (repair operator) sẽ được tự động kích hoạt trước khi cập nhật cá thể vào quần thể thế hệ tiếp theo.
 
 
-\subsubsection{Đột biến}
+\subsubsection{Chiến lược giữ lại những cá thể vượt trội và sửa đổi nghiệm (\textit{Elitism \& Repair Operator})}
 
-Thuật toán sử dụng hai dạng đột biến: đột biến thay thế (\textit{replace}) và đột biến hoán đổi (\textit{swap}). Đột biến \textit{replace} chọn một vị trí và thay gene hiện tại bằng một node khác trong tập ứng viên của vị trí đó. Trong khi đó, đột biến \textit{swap} chọn hai vị trí bất kỳ và hoán đổi vị trí gene cho nhau. Nếu \textit{replace} giúp khám phá các node ứng viên mới thì \textit{swap} tập trung thay đổi cấu trúc thứ tự của tuyến. Do phép hoán đổi có thể đưa gene sang vị trí mà nó không còn thuộc tập ứng viên hợp lệ, bước hiệu chỉnh (repair) sẽ được thực hiện trước khi cập nhật cá thể vào thế hệ tiếp theo.
+Chiến lược giữ lại cá thể tinh hoa thực hiện sao chép nguyên vẹn một tỷ lệ các cá thể có độ thích nghi cao nhất sang thế hệ kế tiếp, đảm bảo phương án tối ưu nhất không bị phá vỡ bởi các biến đổi ngẫu nhiên của các phép toán tiến hóa. Song song đó, bước sửa đổi nghiệm (repair operator) tiến hành duyệt qua từng vị trí gen và thực hiện thay thế nếu gen đó vi phạm điều kiện thuộc tập ứng viên tương ứng hoặc đã xuất hiện trước đó trên tuyến đường. Giá trị thay thế được trích xuất ngẫu nhiên từ tập ứng viên hợp lệ của chính vị trí đó.
 
-
-\subsubsection{Elitism và repair}
-
-Chiến lược giữ lại những cá thể "tinh hoa" (\textit{elitism}) sao chép một số cá thể tốt nhất sang thế hệ kế tiếp, đảm bảo nghiệm tốt nhất không bị mất do các biến đổi ngẫu nhiên. Trong khi đó, bước hiệu chỉnh (\textit{repair}) duyệt từng gene và thay thế nếu gene đó không thuộc tập ứng viên tại vị trí tương ứng hoặc đã xuất hiện trước đó trong tuyến. Giá trị thay thế được lấy ngẫu nhiên từ tập ứng viên của chính vị trí ấy.
-
-Cần lưu ý rằng, \textit{repair} trong cài đặt hiện tại là một cơ chế sửa lỗi cục bộ mang yếu tố ngẫu nhiên. Trong trường hợp các tập ứng viên bị hạn chế hoặc chồng lấn mạnh, một lần thay thế không đảm bảo bằng toán học rằng mọi trùng lặp đều được loại bỏ hoàn toàn. Do đó, tính hợp lệ và tần suất xuất hiện trùng lặp cần được theo dõi kỹ trong quá trình thực nghiệm; các phát biểu về \textit{repair} nên giới hạn ở vai trò điều chỉnh nghiệm dựa trên tập ứng viên.
+Cần nhấn mạnh rằng, cơ chế sửa đổi nghiệm trong cài đặt hiện tại là một thuật toán điều chỉnh cục bộ mang tính ngẫu nhiên. Trong bối cảnh tập ứng viên bị giới hạn về quy mô hoặc có mức độ chồng lấn cao giữa các vị trí, một lượt sửa đổi ngẫu nhiên chưa đảm bảo về mặt lý thuyết rằng toàn bộ các yếu tố trùng lặp sẽ được loại bỏ hoàn toàn. Vì vậy, tính hợp lệ của tuyến và tần suất xuất hiện nút trùng lặp cần được giám sát chặt chẽ thông qua dữ liệu thực nghiệm; vai trò của phép toán sửa đổi nghiệm nên được định nghĩa chuẩn xác là một cơ chế tái điều chỉnh phương án dựa trên phạm vi tập ứng viên.
 
 
-\subsubsection{Điều kiện dừng}
+\subsubsection{Điều kiện dừng (\textit{Termination Criterion})}
 
-Điều kiện dừng được sử dụng là số thế hệ cố định. Cách thiết lập này đơn giản, dễ tái lập và tạo cùng ngân sách đánh giá cho các cấu hình. Hạn chế là thuật toán có thể dừng khi vẫn còn xu hướng cải thiện hoặc tiếp tục chạy sau khi quần thể đã hội tụ. Các lựa chọn khác gồm giới hạn thời gian, số thế hệ liên tiếp không cải thiện hoặc ngưỡng chất lượng.
-
+Thuật toán áp dụng điều kiện dừng dựa trên số lượng thế hệ (generations) cố định. Cách thiết lập này đảm bảo tính đơn giản, khả năng tái lập cao và duy trì một ngân sách tính toán đồng nhất cho mọi cấu hình thử nghiệm. Mặc dù vậy, hạn chế của phương pháp này là thuật toán có thể kết thúc khi độ thích nghi vẫn chưa hội tụ hoàn toàn, hoặc ngược lại, tiếp tục tiêu tốn tài nguyên tính toán sau khi quần thể đã rơi vào trạng thái hội tụ sớm. Các tiêu chí dừng thay thế khác có thể được xem xét bao gồm: giới hạn thời gian thực thi, ngưỡng số thế hệ liên tiếp không ghi nhận cải thiện, hoặc ngưỡng chất lượng độ thích nghi mục tiêu.
 
 \subsection{Tối ưu có ràng buộc bằng penalty}
 
-Ràng buộc cứng (\textit{hard constraint}) yêu cầu mọi nghiệm được chấp nhận phải thỏa điều kiện. Ràng buộc mềm (\textit{soft constraint}) cho phép vi phạm nhưng gắn thêm một mức phạt trong hàm đánh giá. Trong bài toán của luận văn, việc giữ hub đầu--cuối và điều kiện gene thuộc tập ứng viên theo vùng được xử lý như hard constraints của representation. Sức chứa và thời gian được mô hình hóa bằng proxy và ràng buộc mềm.
+Ràng buộc cứng (hard constraint) yêu cầu mọi nghiệm được chấp nhận phải thỏa điều kiện. Ràng buộc mềm (soft constraint) cho phép vi phạm nhưng gắn thêm một mức phạt trong hàm đánh giá. Trong bài toán của luận văn, việc giữ hub đầu--cuối và điều kiện gene thuộc tập ứng viên theo vùng được xử lý như hard constraints của representation. Sức chứa và thời gian được mô hình hóa bằng proxy và ràng buộc mềm.
 
 Một hàm penalty tổng quát có dạng \cite{coello2002}:
 

@@ -1,508 +1,564 @@
-% [x] Kết quả được đối chiếu trực tiếp với các file summary/results trong
-%     data/processed/, log full run và công thức metric trong mã nguồn.
-% [x] Historical và Nearest Neighbor đã được tính lại trên cùng 919.366 valid
-%     routes để so sánh công bằng với GA.
-% [x] Phân tích nhóm được tính theo parse_route thực tế của pipeline, không dùng
-%     trực tiếp độ dài chuỗi route chưa loại phần tử rỗng.
-% [x] Các khóa trích dẫn được đồng bộ với overleaf/references.bib.
-%
-% TODO TRƯỚC KHI NỘP:
-% 1. Sinh lại report chính thức trên common valid subset; report_full hiện tại
-%    vẫn đọc baseline trên 920.523 rows nhưng GA trên 919.366 rows.
-% 2. Tính hậu nghiệm capacity/time penalty cho distance-only nếu muốn so sánh
-%    feasibility; code hiện trả penalty bằng 0 khi lambda tương ứng bằng 0.
-% 3. Thống nhất improvement_pct khi original_distance bằng 0.
-% 4. Sinh các hình TODO bên dưới với tone xanh theo docs/chart_style_skills.md.
-
 \chapter{KẾT QUẢ VÀ ĐÁNH GIÁ}
 \label{chapter:Experiment}
 
-Chương này trình bày kết quả của Historical baseline, Nearest Neighbor fixed hub và các biến thể Genetic Algorithm (GA) được thiết kế tại Chương~\ref{chapter:Proposed}. Phân tích được tổ chức theo ba cấp: kết quả sơ bộ trên mẫu 10\%, kết quả trên toàn bộ dữ liệu và phân tích chi tiết theo nhóm tuyến hoặc trường hợp không cải thiện. Mô hình \texttt{ga\_capacity\_time\_lc50\_lt50} được xem là phương pháp đề xuất chính; \texttt{ga\_distance\_only} là ablation và cấu hình $\lambda_C=50,\lambda_T=100$ được dùng cho sensitivity analysis.
+Chương này trình bày kết quả của ba mốc đối chứng Historical, \textit{NN-Historical}, \textit{NN-Candidate} và các biến thể Genetic Algorithm (GA) được thiết kế tại Chương~\ref{chapter:Proposed}. Phân tích được tổ chức theo ba cấp: kết quả sơ bộ trên mẫu 10\%, kết quả trên toàn bộ dữ liệu và phân tích chi tiết theo nhóm tuyến hoặc trường hợp không cải thiện. Mô hình \texttt{ga\_capacity\_time\_lc25\_lt75} được xem là phương pháp đề xuất chính; \texttt{ga\_distance\_only} là ablation và cấu hình $\lambda_C=50,\lambda_T=100$ được dùng cho sensitivity analysis.
 
-Để bảo đảm tính công bằng, các bảng so sánh chính trong chương này sử dụng cùng tập 919.366 tuyến hợp lệ. Tập này được tạo sau khi loại 1.157 bản ghi có ít hơn hai node. Các file summary ban đầu của Historical và Nearest Neighbor chứa toàn bộ 920.523 bản ghi và gán khoảng cách bằng 0 cho tuyến không đủ node; do đó, các giá trị trung bình của hai file này không được dùng trực tiếp trong bảng so sánh chung.
+Để bảo đảm tính nhất quán, các bảng so sánh chính trong chương này sử dụng cùng tập 919.366 tuyến hợp lệ. Tập này được tạo sau khi loại 1.157 bản ghi có ít hơn hai node. Các file summary ban đầu của Historical và \textit{NN-Historical} chứa toàn bộ 920.523 bản ghi và gán khoảng cách bằng 0 cho tuyến không đủ node; do đó, các giá trị trung bình của hai file này không được dùng trực tiếp trong bảng so sánh chung.
 
-Một lưu ý xuyên suốt chương là khoảng cách được tính bằng Haversine trên tọa độ đã biến đổi. Dù tên cột trong mã nguồn có hậu tố \texttt{\_km}, kết quả chỉ được diễn giải như distance proxy trong cùng bộ dữ liệu, không phải quãng đường bộ hoặc mức tiết kiệm nhiên liệu thực tế.
-
-
-\section{Kết quả Historical và Nearest Neighbor}
-
-\subsection{Kết quả Historical baseline}
-
-Historical baseline giữ nguyên tuyến đầu vào nên khoảng cách dự đoán bằng khoảng cách lịch sử. Trên 919.366 tuyến hợp lệ, distance proxy trung bình là 563,21; mức cải thiện tuyệt đối và tương đối đều bằng 0; không có tuyến được phân loại là cải thiện hoặc xấu đi.
-
-Thời gian xử lý trung bình được ghi nhận là khoảng $6{,}55\times10^{-6}$ giây mỗi bản ghi khi chạy trên toàn bộ dữ liệu. Giá trị này chủ yếu phản ánh chi phí sao chép tuyến và tính metric, không bao gồm một quá trình tìm kiếm. Historical baseline vì vậy là mốc đánh giá, không phải một phương pháp tối ưu cạnh tranh.
+Một lưu ý xuyên suốt chương là khoảng cách được tính bằng Haversine trên tọa độ đã biến đổi. Dù tên cột trong mã nguồn có hậu tố \texttt{\_km}, song, kết quả chỉ được diễn giải như proxy khoảng cách trong cùng bộ dữ liệu, không phải quãng đường bộ hoặc mức tiết kiệm chi phí thực tế.
 
 
-\subsection{Kết quả Nearest Neighbor fixed hub}
+\section{Kết quả các mô hình cơ sở (Baselines)}
 
-Trên cùng 919.366 tuyến hợp lệ, Nearest Neighbor giảm distance proxy trung bình từ 563,21 xuống 561,09. Mức cải thiện tuyệt đối trung bình đạt 2,13 và mức cải thiện tương đối trung bình đạt 0,124\%. Có 146.360 tuyến được cải thiện, tương đương 15,92\% tập hợp lệ; khoảng 4,02\% tuyến bị tăng khoảng cách.
+Hai mốc tham chiếu ban đầu được vận hành trên toàn bộ $919.366$ tuyến hợp lệ gồm Historical (giữ nguyên tuyến thực tế) và \textit{NN-Historical} (sắp xếp tham lam các node trung gian hiện hữu). Kết quả được trình bày trong Bảng~\ref{tab:baseline-results-ch5}. \textit{NN-Candidate}, sử dụng cùng các tập ứng viên theo vị trí như GA, được bổ sung trong bảng so sánh toàn bộ dữ liệu tại mục sau.
 
-Kết quả phụ thuộc mạnh vào số node. Tuyến hai node không có node trung gian và tuyến ba node chỉ có một node trung gian, do đó việc sắp xếp lại không làm thay đổi tuyến. Với tuyến bốn node, tỷ lệ cải thiện là 8,42\% và improvement trung bình là 0,05. Với tuyến năm node, tỷ lệ cải thiện tăng lên 41,26\% và improvement trung bình đạt 7,44. Điều này cho thấy heuristic chỉ tạo khác biệt rõ khi có ít nhất hai hoặc ba node trung gian để hoán vị.
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{So sánh hiệu năng giữa các mô hình cơ sở (baseline)}
+    \label{tab:baseline-results-ch5}
+    \vspace{0.2cm}
+    \begin{tabular}{l c c}
+        \toprule
+        \textbf{Chỉ số đánh giá} & \textbf{Historical} & \textbf{NN-Historical} \\
+        \midrule
+        Khoảng cách trung bình (đơn vị quy ước) & $563{,}21$ & $561{,}09$ \\
+        Mức cải thiện tuyệt đối trung bình ($\Delta D$) & $0{,}00$ & $2{,}13$ \\
+        Mức cải thiện tương đối trung bình (\%) & $0{,}00\%$ & $0{,}124\%$ \\
+        Tỷ lệ tuyến được cải thiện (\%) & $0{,}00\%$ & $15{,}92\%$ ($146.360$ tuyến) \\
+        Tỷ lệ tuyến bị suy giảm khoảng cách (\%) & $0{,}00\%$ & $4{,}02\%$ \\
+        Mức suy giảm khoảng cách lớn nhất & $0{,}00$ & $-914{,}64$ \\
+        Thời gian xử lý trung bình / tuyến (giây) & $\sim 6{,}55 \times 10^{-6}$ & $\sim 2{,}95 \times 10^{-5}$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
 
-Thời gian xử lý trung bình của Nearest Neighbor là khoảng $2{,}95\times10^{-5}$ giây mỗi tuyến, vẫn rất nhỏ so với GA. Tuy nhiên, mức cải thiện cực tiểu đạt $-914{,}64$, cho thấy quyết định tham lam có thể tạo ra một chặng cuối bất lợi. Hiện tượng này phù hợp với giới hạn đã biết của Nearest Neighbor: thuật toán nhanh nhưng không bảo đảm nghiệm tối ưu \cite{rosenkrantz1977}.
+\paragraph{Nhận xét về Historical baseline:}
+Historical duy trì nguyên trạng hành trình đầu vào nên các chỉ số cải thiện đều bằng $0$. Thời gian xử lý trung bình cực kỳ nhỏ ($\sim 6{,}55 \times 10^{-6}$ giây/tuyến) thực chất chỉ phản ánh chi phí sao chép dữ liệu và khởi tạo các chỉ số. Phương pháp này đóng vai trò là mốc tham chiếu lịch sử, không phải là một thuật toán tối ưu cạnh tranh.
 
-% TODO HÌNH 5.1: So sánh Historical và Nearest Neighbor fixed hub.
-% Gợi ý: hai panel gồm avg improvement_pct và improved_route_pct;
-% thêm breakdown Nearest Neighbor theo route_len ở panel phụ.
+\paragraph{Nhận xét về \textit{NN-Historical}:}
+\textit{NN-Historical} đã rút ngắn distance proxy trung bình từ $563{,}21$ xuống $561{,}09$, đạt mức cải thiện trung bình $2{,}13$ đơn vị quy ước ($0{,}124\%$). Mặc dù có thời gian thực thi rất nhanh ($\sim 2{,}95 \times 10^{-5}$ giây/tuyến), hiệu quả của thuật toán phụ thuộc mạnh vào số lượng node trên tuyến:
+\begin{itemize}
+    \item Với tuyến $2$ hoặc $3$ node (tương ứng $0$ hoặc $1$ node trung gian), việc sắp xếp lại không tạo ra sự thay đổi.
+    \item Với tuyến $4$ node, tỷ lệ cải thiện đạt $8{,}42\%$ (mức cải thiện trung bình $0{,}05$ đơn vị quy ước).
+    \item Với tuyến $5$ node, tỷ lệ cải thiện tăng vọt lên $41{,}26\%$ (mức cải thiện trung bình $7{,}44$ đơn vị quy ước).
+\end{itemize}
+
+Tuy nhiên, do bản chất tham lam (\textit{greedy}), ghi nhận mức suy giảm distance proxy nghiêm trọng nhất lên tới $-914{,}64$ đơn vị quy ước trên một số tuyến. Hiện tượng quyết định tối ưu cục bộ ở các chặng đầu gây bất lợi lớn cho chặng cuối là hạn chế điển hình của Nearest Neighbor đã được lý thuyết chứng minh \cite{rosenkrantz1977}.
+
 % Nguồn: historical_results.csv, nearest_neighbor_results.csv và valid row_id.
-% Tên file: figures/chapter5/baseline_comparison.pdf
 
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter5/5.1_baseline_comparison.png}
+    \caption{So sánh Historical và \textit{NN-Historical}}
+    \label{fig:baseline-comparison-ch5}
+\end{figure}
 
-\subsection{Nhận xét về optimization gap ban đầu}
+\paragraph{Nhận xét về mức cải thiện heuristic ban đầu}
 
-Kết quả Nearest Neighbor cho thấy tuyến lịch sử còn dư địa cải thiện, nhưng mức 0,124\% không phải \textit{optimality gap} theo nghĩa toán học. Nearest Neighbor không cung cấp nghiệm tối ưu hoặc cận dưới, đồng thời chỉ làm việc trên không gian hoán vị các node trung gian hiện hữu. Vì vậy, kết quả chỉ được xem là \textit{observed heuristic improvement}: mức cải thiện mà một heuristic đơn giản tìm được so với tuyến lịch sử.
+Hình~\ref{fig:baseline-comparison-ch5} trực quan hóa chênh lệch giữa hai baseline. Kết quả \textit{NN-Historical} cho thấy tuyến lịch sử còn dư địa cải thiện, nhưng mức 0,124\% không phải \textit{optimality gap} theo nghĩa toán học. \textit{NN-Historical} không cung cấp nghiệm tối ưu hoặc cận dưới, đồng thời chỉ làm việc trên không gian hoán vị các node trung gian hiện hữu. Vì vậy, kết quả chỉ được xem là \textit{observed heuristic improvement}: mức cải thiện mà một heuristic đơn giản tìm được so với tuyến lịch sử.
 
-Tỷ lệ 15,92\% tuyến được cải thiện khẳng định một phần tuyến lịch sử chưa tối ưu ngay cả trong không gian hoán vị hẹp. Ngược lại, mức cải thiện trung bình nhỏ và sự tồn tại của tuyến bị xấu đi cho thấy lựa chọn cục bộ không đủ để xử lý toàn bộ cấu trúc. Đây là cơ sở thực nghiệm để khảo sát GA, phương pháp cho phép lựa chọn node thay thế và duy trì nhiều nghiệm đồng thời.
+Tỷ lệ 15,92\% tuyến được cải thiện cho thấy một phần tuyến lịch sử còn dư địa rút ngắn distance proxy ngay cả trong không gian hoán vị hẹp. Ngược lại, mức cải thiện trung bình nhỏ và sự tồn tại của tuyến bị xấu đi cho thấy lựa chọn cục bộ không đủ để xử lý toàn bộ cấu trúc. Đây là cơ sở thực nghiệm để khảo sát GA, phương pháp cho phép lựa chọn node thay thế và duy trì nhiều nghiệm đồng thời.
 
 
 \section{Kết quả thực nghiệm sơ bộ trên mẫu 10\%}
 
-Tất cả thực nghiệm trong mục này sử dụng cùng mẫu 91.937 tuyến, tương đương 10\% tập hợp lệ, với random state 42. Vòng quick sử dụng population size 20 và 10 generations; vòng deep sử dụng population size 50 và 50 generations. Không có tuyến thất bại trong các lần chạy được báo cáo.
+Các kết quả trong mục này phục vụ sàng lọc và lựa chọn cấu hình trên mẫu 10\%, không phải ước lượng cuối trên toàn bộ dữ liệu. Bảng ablation và so sánh ngân sách tìm kiếm báo cáo các lượt thử nghiệm đại diện; vòng sàng lọc cục bộ tổng hợp ba seed và vòng xác nhận sâu tổng hợp năm seed. Các kết quả này được tách khỏi bảng full-scale dùng trung bình 10 seed ở mục tiếp theo. Tuy nhiên, mẫu tuning gồm 91.937 tuyến là một tập con của 919.366 tuyến dùng trong thực nghiệm toàn cục. Vì vậy, kết quả full-scale được diễn giải là đánh giá hiệu năng trên toàn bộ bộ dữ liệu sau khi chọn cấu hình, không phải một phép kiểm chứng hold-out hoàn toàn độc lập; khoảng 90\% tuyến còn lại không được sử dụng trực tiếp trong quá trình tinh chỉnh hệ số.
 
+\subsection{So sánh các thành phần phạt (penalty)}
 
-\subsection{So sánh các thành phần penalty}
-
-Bảng~\ref{tab:quick-ablation-results-ch5} trình bày kết quả quick run của bốn biến thể. Distance-only đạt mức cải thiện khoảng cách cao nhất. Khi thêm từng penalty, predicted distance tăng nhẹ và tỷ lệ tuyến cải thiện giảm. Đây là xu hướng kỳ vọng vì fitness không còn chỉ cực tiểu hóa khoảng cách.
+Bảng~\ref{tab:quick-ablation-results-ch5} trình bày kết quả thực nghiệm sơ bộ của bốn biến thể. Trong đó biến thể Distance-only đạt mức cải thiện khoảng cách cao nhất. Khi thêm từng penalty, predicted distance tăng nhẹ và tỷ lệ tuyến cải thiện giảm. Đây là xu hướng kỳ vọng vì fitness không còn chỉ cực tiểu hóa khoảng cách mà còn cân bằng được thời gian và khả năng xử lý.
 
 \begin{table}[htbp]
     \centering
-    \caption{Kết quả ablation quick run trên mẫu 10\%}
+    \small
+    \caption{Kết quả đánh giá thành phần (\textit{ablation study}) sơ bộ trên mẫu 10\%}
     \label{tab:quick-ablation-results-ch5}
-    \begin{tabular}{|p{0.25\textwidth}|r|r|r|r|r|}
-        \hline
-        \textbf{Biến thể} & \textbf{Pred. dist.} & \textbf{Impr.} & \textbf{Impr. \%} & \textbf{Improved \%} & \textbf{Runtime (s)} \\
-        \hline
-        Distance-only & 510,99 & 52,60 & 11,89 & 89,79 & 0,00215 \\
-        \hline
-        Capacity-only & 511,86 & 51,72 & 11,43 & 88,55 & 0,00238 \\
-        \hline
-        Time-only & 512,68 & 50,90 & 11,41 & 87,20 & 0,00318 \\
-        \hline
-        Capacity-time & 513,45 & 50,14 & 11,06 & 86,29 & 0,00333 \\
-        \hline
+    \vspace{0.2cm}
+    \begin{tabular}{l c c c c c}
+        \toprule
+        \textbf{Biến thể} & $\boldsymbol{D^P}$ & $\boldsymbol{\Delta D}$ & \textbf{Impr. (\%)} & \textbf{Improved (\%)} & \textbf{Runtime (s)} \\
+        \midrule
+        \texttt{GA distance-only}   & 510,99 & 52,60 & 11,89\% & 89,79\% & 0,00215 \\
+        \texttt{GA capacity-only}   & 511,86 & 51,72 & 11,43\% & 88,55\% & 0,00238 \\
+        \texttt{GA time-only}       & 512,68 & 50,90 & 11,41\% & 87,20\% & 0,00318 \\
+        \texttt{GA capacity-time}   & 513,45 & 50,14 & 11,06\% & 86,29\% & 0,00333 \\
+        \bottomrule
     \end{tabular}
+    \vspace{0.1cm}
+
+    \raggedright \footnotesize{\textit{Ghi chú:} $D^P$: Distance proxy đề xuất trung bình; $\Delta D$: Mức cải thiện distance proxy tuyệt đối. Hai đại lượng dùng đơn vị khoảng cách quy ước. Các thực nghiệm sơ bộ được chạy ở cấu hình p20/g10 với $\lambda=50$ cho các thành phần được kích hoạt.}
 \end{table}
 
-Capacity-only có capacity penalty trung bình 0,135; time-only có time penalty trung bình 0,307; capacity-time có hai giá trị lần lượt là 0,136 và 0,308. Các số 0 được ghi cho thành phần bị tắt không phải kết quả kiểm tra feasibility, vì mã nguồn bỏ qua việc tính penalty khi $\lambda$ tương ứng bằng 0. Do đó, bảng ablation chỉ cho thấy tác động của việc đưa thành phần vào fitness, không cho phép kết luận distance-only có penalty thực bằng 0.
+Về các chỉ số phạt trong quick phase ban đầu, biến thể \texttt{ga\_capacity\_only} ghi nhận capacity penalty trung bình 0,135; \texttt{ga\_time\_only} đạt time penalty 0,307; biến thể tích hợp ghi nhận lần lượt 0,136 và 0,308. Các giá trị 0 của thành phần bị tắt ở artifact sơ bộ không được dùng để kết luận feasibility. Trong pipeline full cuối cùng, hai penalty đã được tính độc lập với $\lambda$ cho mọi cấu hình.
 
-% TODO HÌNH 5.2: Biểu đồ grouped column cho bốn ablation quick run.
-% Panel 1: avg_improvement_pct và improved_route_pct.
-% Panel 2: avg_runtime_sec; penalty nên tách trục/panel vì khác ý nghĩa.
 % Nguồn: ga_variants_10pct_comparison.csv.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter5/5.2_quick_ablation.png}
+    \caption{So sánh các ablation từ thực nghiệm sơ bộ}
+    \label{fig:quick-ablation-ch5}
+\end{figure}
 
+Các khác biệt giữa các biến thể trong vòng sơ bộ được minh họa trong Hình~\ref{fig:quick-ablation-ch5}.
 
-\subsection{Phân tích độ nhạy của lambda}
+\subsection{Phân tích độ nhạy của tham số phạt ($\lambda$)}
 
-Tuning khảo sát chín tổ hợp $\lambda_C,\lambda_T\in\{50,100,200\}$. Khi giữ $\lambda_T=50$ và tăng $\lambda_C$ từ 50 lên 100 rồi 200, capacity penalty trung bình giảm từ 0,139 xuống 0,135 và 0,133; đồng thời improvement trung bình giảm từ 11,30\% xuống 11,20\% và 11,12\%. Xu hướng này phản ánh việc tăng trọng số capacity làm thuật toán chấp nhận thêm khoảng cách để giảm mức vượt capacity proxy.
+Giai đoạn tinh chỉnh (\textit{tuning}) tiến hành khảo sát chín tổ hợp hệ số phạt $\lambda_C, \lambda_T \in \{50, 100, 200\}$. Khi giữ cố định $\lambda_T = 50$ và gia tăng $\lambda_C$ từ 50 lên 100 rồi 200, giá trị phạt khả năng xử lý (\textit{capacity penalty}) trung bình giảm dần từ 0,139 xuống 0,135 và 0,133; đồng thời mức cải thiện khoảng cách trung bình cũng giảm từ 11,30\% xuống 11,20\% và 11,12\%. Xu hướng này phản ánh rõ nét bản chất của giải thuật: việc gia tăng trọng số phạt khả năng xử lý buộc thuật toán phải đánh đổi một phần khoảng cách địa lý nhằm giảm thiểu mức độ vi phạm capacity dự đoán.
 
-Tương tự, khi giữ $\lambda_C=50$ và tăng $\lambda_T$ từ 50 lên 100 rồi 200, time penalty giảm từ 0,318 xuống 0,308 và 0,297. Đổi lại, improvement trung bình giảm từ 11,30\% xuống 11,18\% và 10,82\%. Bảng~\ref{tab:lambda-sensitivity-ch5} trình bày các cấu hình đại diện.
+Tương tự, khi duy trì $\lambda_C = 50$ và tăng $\lambda_T$ từ 50 lên 100 rồi 200, giá trị phạt thời gian (\textit{time penalty}) trung bình giảm từ 0,318 xuống 0,308 và 0,297. Đổi lại, mức cải thiện khoảng cách trung bình giảm tương ứng từ 11,30\% xuống 11,18\% và 10,82\%. Chi tiết kết quả thực nghiệm của các cấu hình đại diện được tổng hợp trong Bảng~\ref{tab:lambda-sensitivity-ch5}.
 
 \begin{table}[htbp]
     \centering
-    \caption{Kết quả đại diện của lambda tuning trên mẫu 10\%}
+    \small
+    \caption{Kết quả đại diện của quá trình tinh chỉnh $\lambda$ trên mẫu 10\%}
     \label{tab:lambda-sensitivity-ch5}
-    \begin{tabular}{|c|c|r|r|r|r|}
-        \hline
-        $\boldsymbol{\lambda_C}$ & $\boldsymbol{\lambda_T}$ & \textbf{Impr. \%} & \textbf{Improved \%} & $\boldsymbol{P_C}$ & $\boldsymbol{P_T}$ \\
-        \hline
-        50 & 50 & 11,30 & 87,43 & 0,139 & 0,318 \\
-        \hline
-        100 & 50 & 11,20 & 87,28 & 0,135 & 0,318 \\
-        \hline
-        200 & 50 & 11,12 & 87,09 & 0,133 & 0,319 \\
-        \hline
-        50 & 100 & 11,18 & 86,49 & 0,139 & 0,308 \\
-        \hline
-        50 & 200 & 10,82 & 84,99 & 0,141 & 0,297 \\
-        \hline
-        200 & 200 & 10,66 & 84,79 & 0,134 & 0,298 \\
-        \hline
+    \vspace{0.2cm}
+    \begin{tabular}{c c c c c c}
+        \toprule
+        $\boldsymbol{\lambda_C}$ & $\boldsymbol{\lambda_T}$ & \textbf{Impr. (\%)} & \textbf{Improved (\%)} & $\bar{P}_C$ & $\bar{P}_T$ \\
+        \midrule
+        50  & 50  & 11,30\% & 87,43\% & 0,139 & 0,318 \\
+        100 & 50  & 11,20\% & 87,28\% & 0,135 & 0,318 \\
+        200 & 50  & 11,12\% & 87,09\% & 0,133 & 0,319 \\
+        \cmidrule(lr){1-6}
+        50  & 100 & 11,18\% & 86,49\% & 0,139 & 0,308 \\
+        50  & 200 & 10,82\% & 84,99\% & 0,141 & 0,297 \\
+        \cmidrule(lr){1-6}
+        200 & 200 & 10,66\% & 84,79\% & 0,134 & 0,298 \\
+        \bottomrule
     \end{tabular}
+    \vspace{0.1cm}
+
+    \raggedright \footnotesize{\textit{Ghi chú:} $\bar{P}_C, \bar{P}_T$: Giá trị phạt khả năng xử lý và phạt thời gian trung bình. Nhóm 1 (3 dòng đầu): Gia tăng $\lambda_C$ khi cố định $\lambda_T=50$; Nhóm 2 (2 dòng tiếp): Gia tăng $\lambda_T$ khi cố định $\lambda_C=50$; Nhóm 3 (dòng cuối): Cấu hình phạt tối đa $(\lambda_C, \lambda_T)=(200, 200)$.}
 \end{table}
 
-Kết quả cho thấy hai hệ số tạo trade-off liên tục thay vì một ngưỡng phân tách rõ ràng. Cấu hình $(50,50)$ giữ improvement cao nhất trong lưới constrained đã thử, trong khi $(50,100)$ cho phép kiểm tra tác động của việc ưu tiên thời gian mạnh hơn.
+Kết quả trên lưới khảo sát ban đầu gồm chín cặp hệ số $\lambda_C,\lambda_T \in \{50,100,200\}$ cho thấy xu hướng đánh đổi giữa mức cải thiện khoảng cách và các giá trị phạt vận hành; trong các điểm rời rạc đã thử, không quan sát thấy một ngưỡng phân tách rõ ràng. Trong phạm vi lưới ban đầu này, cấu hình $(50,50)$ đạt mức cải thiện khoảng cách cao nhất. Cấu hình $(50,100)$ được giữ làm mốc phân tích độ nhạy nhằm đánh giá tác động của việc tăng mức ưu tiên cho yếu tố thời gian khi cố định $\lambda_C=50$. Các vòng sàng lọc cục bộ và xác nhận nhiều seed sau đó được sử dụng để lựa chọn cấu hình chính $(25,75)$.
 
-% TODO HÌNH 5.3: Hai heatmap lambda 3x3.
-% Heatmap A: avg_improvement_pct; Heatmap B: avg_time_penalty hoặc fitness.
-% Có thể thêm annotation từng ô; dùng cùng thang xanh.
 % Nguồn: ga_lambda_tuning_10pct/lambda_tuning_comparison.csv.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter5/5.3_lambda_heatmaps.png}
+    \caption{Biểu đồ nhiệt về độ nhạy của $\lambda$}
+    \label{fig:lambda-heatmaps-ch5}
+\end{figure}
 
+Hình~\ref{fig:lambda-heatmaps-ch5} cho thấy trực quan vùng đánh đổi giữa hai hệ số phạt trong lưới khảo sát ban đầu.
 
-\subsection{Ảnh hưởng của population và generations}
+\subsection{Ảnh hưởng của kích thước quần thể và số thế hệ}
 
-Việc tăng population từ 20 lên 50 và generations từ 10 lên 50 làm tăng đáng kể ngân sách đánh giá. Với distance-only, improvement trung bình tăng từ 11,89\% lên 16,99\%, còn tỷ lệ tuyến cải thiện tăng từ 89,79\% lên 98,62\%. Runtime trung bình tăng từ 0,00215 lên 0,02446 giây mỗi tuyến, tương đương khoảng 11,4 lần.
+Việc gia tăng kích thước quần thể (\textit{population size}) từ 20 lên 50 và số thế hệ (\textit{generations}) từ 10 lên 50 đã mở rộng đáng kể ngân sách đánh giá nghiệm (\textit{evaluation budget}). Đối với biến thể chỉ tối ưu khoảng cách (\texttt{ga\_distance\_only}), mức cải thiện khoảng cách trung bình tăng từ 11,89\% lên 16,99\%, đồng thời tỷ lệ tuyến được cải thiện tăng từ 89,79\% lên 98,62\%. Tuy nhiên, thời gian thực thi (\textit{runtime}) trung bình cũng tăng từ 0,00215 lên 0,02446 giây trên mỗi tuyến, tương đương khoảng 11,4 lần.
 
-Với cấu hình $(50,50)$, improvement tăng từ 11,30\% lên 16,47\%, tỷ lệ tuyến cải thiện tăng từ 87,43\% lên 96,72\%, capacity penalty giảm từ 0,139 xuống 0,125 và time penalty giảm từ 0,318 xuống 0,283. Runtime tăng từ 0,00292 lên 0,03673 giây mỗi tuyến, tương đương khoảng 12,6 lần. Bảng~\ref{tab:quick-deep-ch5} tổng hợp sự thay đổi.
+Đối với cấu hình có ràng buộc $(50, 50)$, mức cải thiện khoảng cách tăng từ 11,30\% lên 16,47\%, tỷ lệ tuyến được cải thiện nâng từ 87,43\% lên 96,72\%; đồng thời giá trị phạt khả năng xử lý (\textit{capacity penalty}) giảm từ 0,139 xuống 0,125 và giá trị phạt thời gian (\textit{time penalty}) giảm từ 0,318 xuống 0,283. Chi phí tính toán tương ứng gia tăng từ 0,00292 lên 0,03673 giây mỗi tuyến, gấp khoảng 12,6 lần. Sự thay đổi chi tiết giữa hai giai đoạn được tổng hợp trong Bảng~\ref{tab:quick-deep-ch5}.
 
 \begin{table}[htbp]
     \centering
-    \caption{Ảnh hưởng của việc tăng population và generations}
+    \small
+    \caption{Ảnh hưởng của việc tăng kích thước quần thể và số thế hệ}
     \label{tab:quick-deep-ch5}
-    \begin{tabular}{|p{0.22\textwidth}|p{0.16\textwidth}|r|r|r|}
-        \hline
-        \textbf{Biến thể} & \textbf{Cấu hình} & \textbf{Impr. \%} & \textbf{Improved \%} & \textbf{Runtime (s)} \\
-        \hline
-        Distance-only & p20/g10 & 11,89 & 89,79 & 0,00215 \\
-        \hline
-        Distance-only & p50/g50 & 16,99 & 98,62 & 0,02446 \\
-        \hline
-        Capacity-time $(50,50)$ & p20/g10 & 11,30 & 87,43 & 0,00292 \\
-        \hline
-        Capacity-time $(50,50)$ & p50/g50 & 16,47 & 96,72 & 0,03673 \\
-        \hline
+    \vspace{0.2cm}
+    \begin{tabular}{l c c c c}
+        \toprule
+        \textbf{Biến thể} & \textbf{Cấu hình} & \textbf{Impr. (\%)} & \textbf{Improved (\%)} & \textbf{Runtime (s)} \\
+        \midrule
+        \multirow{2}{*}{\texttt{GA distance-only}} & p20/g10 & 11,89\% & 89,79\% & 0,00215 \\
+                                                  & p50/g50 & 16,99\% & 98,62\% & 0,02446 \\
+        \cmidrule(lr){1-5}
+        \multirow{2}{*}{\texttt{GA capacity-time} $(50,50)$} & p20/g10 & 11,30\% & 87,43\% & 0,00292 \\
+                                                              & p50/g50 & 16,47\% & 96,72\% & 0,03673 \\
+        \bottomrule
     \end{tabular}
+    \vspace{0.1cm}
+
+    \raggedright \footnotesize{\textit{Ghi chú:} p20/g10: Kích thước quần thể 20, 10 thế hệ (thử nghiệm nhanh); p50/g50: Kích thước quần thể 50, 50 thế hệ (thử nghiệm sâu).}
 \end{table}
 
-Kết quả cho thấy ngân sách lớn hơn giúp GA khám phá candidate set hiệu quả hơn, nhưng chi phí tính toán tăng hơn mười lần. Do nghiên cứu chưa tách riêng tác động của population và generations bằng một thiết kế factorial, kết quả chỉ chứng minh tác động tổng hợp của việc chuyển từ p20/g10 sang p50/g50; chưa thể kết luận biến nào đóng góp nhiều hơn.
+Kết quả thực nghiệm cho thấy việc mở rộng ngân sách tìm kiếm đi kèm với chất lượng lời giải tốt hơn trong hai biến thể được khảo sát, nhưng chi phí tính toán tăng hơn 10 lần. Do nghiên cứu chưa tách biệt độc lập ảnh hưởng của riêng từng yếu tố thông qua thiết kế thực nghiệm thừa số (\textit{factorial design}), các ghi nhận trên phản ánh tác động tổng hợp khi chuyển từ cấu hình p20/g10 sang p50/g50, chưa đủ căn cứ để kết luận yếu tố nào đóng góp tỷ trọng lớn hơn vào hiệu năng.
 
-% TODO HÌNH 5.4: Dumbbell/slope chart quick so với deep cho hai cấu hình.
-% Chỉ số: improvement_pct, improved_route_pct và runtime_sec.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter5/5.4_quick_vs_deep.png}
+    \caption{So sánh chất lượng tuyến và thời gian tính toán giữa cấu hình thực nghiệm sơ bộ và thực nghiệm sâu}
+    \label{fig:quick-vs-deep-ch5}
+\end{figure}
+
+Hình~\ref{fig:quick-vs-deep-ch5} minh họa đồng thời mức tăng chất lượng lời giải và chi phí tính toán khi tăng ngân sách tìm kiếm.
 
 
-\subsection{Lựa chọn cấu hình cho thực nghiệm toàn bộ dữ liệu}
+\subsection{Lựa chọn cấu hình cho thực nghiệm toàn cục}
 
-Từ ablation, lambda tuning và deep run, ba cấu hình được giữ lại:
+Sau lưới ban đầu, 12 cặp hệ số quanh vùng $0$--$75$ được sàng lọc với ba seed 42--44. Bốn cấu hình đại diện sau đó được chạy xác nhận với năm seed 42--46 ở ngân sách p50/g50. Kết quả xác nhận được trình bày trong Bảng~\ref{tab:lambda-confirmation-ch5}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Kết quả xác nhận bốn cấu hình $\lambda$ trên mẫu 10\% với năm seed}
+    \label{tab:lambda-confirmation-ch5}
+    \vspace{0.2cm}
+    \begin{tabular}{c c c c c c c}
+        \toprule
+        $\boldsymbol{\lambda_C}$ & $\boldsymbol{\lambda_T}$ & \textbf{Impr. (\%)} & \textbf{Op. feasible (\%)} & $\bar{P}_C$ & $\bar{P}_T$ & \textbf{Worse (\%)} \\
+        \midrule
+        25 & 50 & 16,5096 & 52,2003 & 0,1290 & 0,2816 & 2,9048 \\
+        50 & 50 & 16,4647 & 52,2569 & 0,1253 & 0,2818 & 2,9914 \\
+        25 & 75 & 16,3846 & 54,3866 & 0,1295 & 0,2722 & 3,4128 \\
+        75 & 75 & 16,3136 & 54,4569 & 0,1239 & 0,2727 & 3,5666 \\
+        \bottomrule
+    \end{tabular}
+    \vspace{0.1cm}
+
+    \raggedright \footnotesize{\textit{Ghi chú:} Các giá trị là trung bình của năm seed 42--46. Op. feasible là tỷ lệ không vi phạm đồng thời hai proxy capacity và thời gian; chỉ số này không đồng nghĩa với tính khả thi vận hành thực tế.}
+\end{table}
+
+So với $(50,50)$, cấu hình $(25,75)$ tăng tỷ lệ không vi phạm hai proxy khoảng 2,13 điểm phần trăm, trong khi mức cải thiện khoảng cách giảm khoảng 0,08 điểm phần trăm. Chuyển tiếp sang $(75,75)$ chỉ tăng thêm khoảng 0,07 điểm phần trăm khả thi proxy nhưng giảm thêm khoảng 0,07 điểm phần trăm cải thiện. Vì vậy, $(25,75)$ được chọn như một điểm cân bằng theo ưu tiên thiết kế của nghiên cứu, không được diễn giải là nghiệm tối ưu phổ quát của không gian siêu tham số.
+
+Dựa trên kết quả đánh giá thành phần (\textit{ablation study}), quá trình tinh chỉnh hệ số phạt ($\lambda$) và vòng xác nhận, ba cấu hình được lựa chọn để triển khai trên toàn bộ tập dữ liệu:
 
 \begin{itemize}
-    \item distance-only $(0,0)$ làm ablation cho mục tiêu khoảng cách;
-    \item capacity-time $(50,50)$ làm mô hình đề xuất chính, cân bằng hai penalty;
-    \item capacity-time $(50,100)$ làm sensitivity phụ để đánh giá khi tăng ưu tiên time penalty.
+    \item Biến thể \texttt{ga\_distance\_only} $(0,0)$: Đóng vai trò là mô hình đánh giá thành phần (\textit{ablation benchmark}) đối với mục tiêu tối ưu khoảng cách đơn thuần;
+    \item Biến thể \texttt{ga\_capacity\_time} $(25,75)$: Đóng vai trò là mô hình đề xuất chính theo điểm cân bằng được chọn trong vòng xác nhận;
+    \item Biến thể \texttt{ga\_capacity\_time} $(50,100)$: Đóng vai trò là mô hình phân tích độ nhạy (\textit{sensitivity analysis}) nhằm đánh giá tác động khi gia tăng mức độ ưu tiên cho phạt thời gian.
 \end{itemize}
 
-Tất cả cấu hình full sử dụng population 50, generations 50, crossover rate 0,9, mutation rate 0,1, elitism size 2, tournament size 3, seed 42 và tối đa 4 workers.
+Tất cả cấu hình full-scale dùng population 50, generations 50, crossover rate 0,9, mutation rate 0,1, elitism size 2 và tournament size 3. Bảng so sánh chính dùng cùng 10 seed từ 42 đến 51 và tối đa 16 process workers.
 
 
 \section{Kết quả trên toàn bộ dữ liệu}
 
-\subsection{Kết quả GA distance-only}
+\subsection{Kết quả biến thể GA tối ưu khoảng cách đơn thuần}
 
-Distance-only chạy thành công trên toàn bộ 919.366 tuyến hợp lệ, không có failed route. Predicted distance trung bình đạt 493,04, giảm 70,18 so với mức lịch sử 563,21. Improvement tương đối trung bình đạt 17,09\%, và 98,57\% tuyến có khoảng cách giảm.
+Biến thể \texttt{ga\_distance\_only} hoàn thành 10/10 seed trên toàn bộ $919.366$ tuyến hợp lệ và không ghi nhận tuyến xử lý thất bại. Distance proxy đề xuất trung bình đạt 493,071 đơn vị quy ước; mức cải thiện tương đối đạt 17,0858\% (95\% CI qua 10 giá trị trung bình cấp seed: $[17,0835\%;17,0882\%]$); tỷ lệ tuyến cải thiện sau khi áp dụng ngưỡng số học $10^{-9}$ đơn vị quy ước đạt 98,5777\%.
 
-Đây là kết quả tốt nhất về distance trong các biến thể full. Tuy nhiên, distance-only không phải mô hình đề xuất chính vì fitness không xét capacity và thời gian. Các cột penalty bằng 0 trong output do thành phần tương ứng bị tắt, không chứng minh tuyến được đề xuất có chất lượng vận hành tốt hơn.
-
-
-\subsection{Kết quả GA capacity-time}
-
-Mô hình chính $(\lambda_C,\lambda_T)=(50,50)$ cũng chạy thành công trên 919.366 tuyến. Predicted distance trung bình đạt 494,81; improvement tuyệt đối trung bình đạt 68,40; improvement tương đối trung bình đạt 16,56\%; và 96,59\% tuyến được cải thiện. Capacity penalty và time penalty trung bình lần lượt là 0,132 và 0,211.
-
-Cấu hình sensitivity $(50,100)$ đạt predicted distance 496,15 và improvement trung bình 16,31\%. Khi tăng trọng số thời gian, time penalty giảm từ 0,211 xuống 0,195, nhưng improved-route ratio giảm từ 96,59\% xuống 95,63\%. Kết quả này xác nhận việc ưu tiên thời gian mạnh hơn tạo thêm đánh đổi về khoảng cách.
+Hai penalty được tính hậu nghiệm dù $\lambda_C=\lambda_T=0$. Capacity penalty trung bình của distance-only là 1,1499, time penalty là 0,3031 và tỷ lệ không vi phạm cả hai proxy chỉ đạt 39,8371\%. Vì vậy, ưu thế về khoảng cách không đồng nghĩa với ưu thế theo các proxy vận hành đã định nghĩa.
 
 
-\subsection{So sánh tổng hợp các phương pháp}
+\subsection{Kết quả các biến thể GA tích hợp yếu tố vận hành}
 
-Bảng~\ref{tab:main-results-ch5} là bảng kết quả chính của luận văn. Tất cả phương pháp được đặt trên common valid subset gồm 919.366 tuyến. Historical và Nearest Neighbor không tính operational penalty nên hai cột này được ký hiệu bằng dấu gạch ngang thay vì gán 0.
+Mô hình chính $(\lambda_C,\lambda_T)=(25,75)$ hoàn thành 10/10 seed với distance proxy đề xuất trung bình 495,430 đơn vị quy ước, mức cải thiện 16,4685\% (95\% CI qua 10 giá trị trung bình cấp seed: $[16,4651\%;16,4718\%]$) và tỷ lệ tuyến cải thiện 96,1723\%. Capacity penalty và time penalty trung bình lần lượt là 0,1360 và 0,2011; tỷ lệ không vi phạm cả hai proxy đạt 54,3087\%.
+
+Cấu hình độ nhạy $(50,100)$ đạt distance proxy đề xuất 496,188 đơn vị quy ước, cải thiện 16,3100\%, capacity penalty 0,1322, time penalty 0,1951 và tỷ lệ không vi phạm hai proxy 56,0124\%. So với mô hình chính, cấu hình này tăng chỉ số này 1,7036 điểm phần trăm nhưng giảm cải thiện khoảng cách 0,1584 điểm phần trăm.
+
+
+\subsection{So sánh tổng hợp và thảo luận phương pháp luận}
+
+Bảng~\ref{tab:main-results-ch5} tổng hợp kết quả chính trên cùng $919.366$ tuyến. Ba biến thể GA sử dụng cùng 10 seed 42--51. \textit{NN-Candidate} dùng cùng candidate map và bộ chỉ số với GA nhưng là phương pháp tất định; Historical và \textit{NN-Historical} được giữ như các mốc tham chiếu bổ sung.
 
 \begin{table}[htbp]
     \centering
-    \scriptsize
-    \caption{So sánh tổng hợp các phương pháp trên 919.366 tuyến hợp lệ}
+    \small
+    \caption{So sánh tổng hợp các phương pháp trên $919.366$ tuyến hợp lệ}
     \label{tab:main-results-ch5}
-    \begin{tabular}{|p{0.22\textwidth}|r|r|r|r|r|r|}
-        \hline
-        \textbf{Phương pháp} & \textbf{Pred. dist.} & \textbf{Impr.} & \textbf{Impr. \%} & \textbf{Improved \%} & $\boldsymbol{P_C}$ & $\boldsymbol{P_T}$ \\
-        \hline
-        Historical & 563,21 & 0,00 & 0,00 & 0,00 & -- & -- \\
-        \hline
-        NN fixed hub & 561,09 & 2,13 & 0,12 & 15,92 & -- & -- \\
-        \hline
-        GA distance-only & 493,04 & 70,18 & 17,09 & 98,57 & -- & -- \\
-        \hline
-        GA capacity-time $(50,50)$ & 494,81 & 68,40 & 16,56 & 96,59 & 0,132 & 0,211 \\
-        \hline
-        GA capacity-time $(50,100)$ & 496,15 & 67,06 & 16,31 & 95,63 & 0,132 & 0,195 \\
-        \hline
+    \vspace{0.2cm}
+    \begin{tabular}{l c c c c c c}
+        \toprule
+        \textbf{Phương pháp} & $\boldsymbol{D^P}$ & \textbf{Impr. (\%)} & \textbf{Improved (\%)} & \textbf{Op. feasible (\%)} & $\bar{P}_C$ & $\bar{P}_T$ \\
+        \midrule
+        Historical & 563,21 & 0,00 & 0,00 & --- & --- & --- \\
+        NN-Historical & 561,09 & 0,12 & 15,92 & --- & --- & --- \\
+        NN-Candidate & 533,44 & 11,11 & 73,81 & 34,58 & 3,151 & 0,348 \\
+        GA distance-only $(0,0)$ & 493,07 & 17,09 & 98,58 & 39,84 & 1,150 & 0,303 \\
+        GA chính $(25,75)$ & 495,43 & 16,47 & 96,17 & 54,31 & 0,136 & 0,201 \\
+        GA độ nhạy $(50,100)$ & 496,19 & 16,31 & 95,64 & 56,01 & 0,132 & 0,195 \\
+        \bottomrule
     \end{tabular}
+    \vspace{0.1cm}
+
+    \raggedright \footnotesize{\textit{Ghi chú:} $D^P$ là distance proxy trung bình theo đơn vị quy ước. Giá trị GA là trung bình qua 10 seed; \textit{NN-Candidate} được chạy một lần vì là phương pháp tất định. Op. feasible là tỷ lệ không vi phạm cả hai proxy, không phải xác nhận tính khả thi vận hành thực tế. Mức cải thiện tương đối trung bình được tính trên 919.353 tuyến có khoảng cách lịch sử lớn hơn 0; 13 tuyến có khoảng cách lịch sử bằng 0 được giữ trong các thống kê còn lại nhưng không có giá trị cải thiện tương đối.}
 \end{table}
 
-GA tạo mức cải thiện lớn hơn Historical và Nearest Neighbor, nhưng sự khác biệt không thể được quy hoàn toàn cho cơ chế tìm kiếm. Nearest Neighbor chỉ hoán vị node trung gian hiện hữu, trong khi GA được phép thay node bằng candidate cùng region. Vì vậy, GA hoạt động trên không gian nghiệm rộng hơn và bảng trên là so sánh hiệu quả của hai chính sách đề xuất tuyến, không phải controlled benchmark giữa hai thuật toán trên cùng không gian tìm kiếm.
+So với \textit{NN-Candidate} sử dụng cùng các tập ứng viên theo vị trí, GA chính tăng cải thiện thêm 5,3581 điểm phần trăm, giảm distance proxy 38,0104 đơn vị quy ước và tăng tỷ lệ không vi phạm hai proxy 19,7277 điểm phần trăm. GA có fitness chung $(25,75)$ tốt hơn trên 84,5484\% tuyến. Kết quả cho thấy GA đạt kết quả tốt hơn baseline tham lam \textit{NN-Candidate} trong thiết kế và ngân sách đã chọn. Phép so sánh kiểm soát phạm vi tập ứng viên, nhưng không cô lập riêng ảnh hưởng của cơ chế tìm kiếm quần thể; so sánh với \textit{NN-Historical} vẫn chỉ mang ý nghĩa tham chiếu vì phạm vi lựa chọn node khác nhau.
 
-% TODO HÌNH 5.5: Hình kết quả chính của luận văn.
-% Gợi ý: horizontal bar cho avg_improvement_pct và improved_route_pct;
-% dùng màu xanh đậm cho GA (50,50), xanh nhạt cho ablation/sensitivity,
-% xám cho baseline. Không vẽ penalty của method bị tắt thành 0.
 % Nguồn: common-valid-subset baseline + ga_full summaries.
 
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter5/5.5_full_model_comparison.png}
+    \caption{So sánh kết quả các phương pháp trên tập tuyến hợp lệ}
+    \label{fig:full-model-comparison-ch5}
+\end{figure}
 
-\section{Phân tích trade-off}
+Hình~\ref{fig:full-model-comparison-ch5} trực quan hóa các kết quả tổng hợp trong Bảng~\ref{tab:main-results-ch5}.
 
-\subsection{Trade-off về khoảng cách}
+\subsection{Độ ổn định của mô hình chính qua các seed}
 
-So với distance-only, mô hình chính giảm improvement tương đối từ 17,09\% xuống 16,56\%, tức hy sinh khoảng 0,54 điểm phần trăm. Predicted distance tăng 1,78 đơn vị mỗi tuyến và improved-route ratio giảm 1,99 điểm phần trăm. Đây là chi phí khoảng cách của việc đưa capacity và thời gian vào fitness.
+Ở cấp seed, độ lệch chuẩn của mức cải thiện trung bình chỉ là 0,0047 điểm phần trăm, cho thấy chỉ số tổng hợp toàn dữ liệu ổn định. Tuy nhiên, độ ổn định cấp tuyến thấp hơn: trung vị độ lệch chuẩn của improvement theo tuyến là 0,6170 điểm phần trăm và phân vị 95\% là 6,2864 điểm phần trăm. Có 823.932 tuyến (89,6196\%) cải thiện trong cả 10 seed, 910.218 tuyến (99,0050\%) cải thiện trong ít nhất một seed; 5.084 tuyến (0,5530\%) xấu hơn trong cả 10 seed và 89.807 tuyến (9,7684\%) xấu hơn trong ít nhất một seed.
 
-Khi tăng $\lambda_T$ từ 50 lên 100, improvement tiếp tục giảm 0,24 điểm phần trăm và predicted distance tăng thêm 1,34. Do đó, cấu hình $(50,100)$ không được chọn làm mô hình chính khi mục tiêu là duy trì cân bằng thay vì ưu tiên mạnh thành phần thời gian.
+Nếu chọn hậu nghiệm seed tốt nhất riêng cho từng tuyến, mức cải thiện trung bình đạt 18,1574\%; nếu chọn seed kém nhất, giá trị tương ứng là 13,6656\%. Hai đại lượng \textit{best-of-10} và \textit{worst-of-10} chỉ mô tả độ rộng biến thiên cấp tuyến, không phải kết quả của một lượt chạy duy nhất và không được dùng thay cho trung bình 10 seed trong so sánh phương pháp. Xét hai proxy vận hành, 355.918 tuyến (38,7134\%) khả thi trong cả 10 seed, 660.751 tuyến (71,8703\%) khả thi trong ít nhất một seed và 258.615 tuyến (28,1297\%) không khả thi ở seed nào.
 
+\section{Phân tích sự đánh đổi (Trade-off Analysis)}
 
-\subsection{Trade-off về capacity penalty}
+\subsection{Sự đánh đổi về khoảng cách địa lý}
 
-Trong lambda tuning, tăng $\lambda_C$ khi giữ $\lambda_T=50$ làm capacity penalty giảm từ 0,139 ở $\lambda_C=50$ xuống 0,135 ở $\lambda_C=100$ và 0,133 ở $\lambda_C=200$. Mức giảm penalty đi kèm suy giảm improvement từ 11,30\% xuống 11,12\%. Điều này cho thấy capacity proxy có ảnh hưởng thực đến lựa chọn nghiệm.
+So với distance-only, mô hình chính giảm cải thiện từ 17,0858\% xuống 16,4685\%, tương ứng 0,6174 điểm phần trăm, và distance proxy tăng 2,3588. Đổi lại, tỷ lệ không vi phạm hai proxy tăng 14,4716 điểm phần trăm; fitness khi đánh giá chung theo $(25,75)$ giảm từ 544,5540 xuống 513,9167. Vì vậy, distance-only tốt hơn về khoảng cách nhưng không tốt hơn theo mục tiêu cân bằng đã định nghĩa.
 
-Trên full data, hai cấu hình $(50,50)$ và $(50,100)$ có capacity penalty gần như không đổi, lần lượt là 0,1318 và 0,1321, vì $\lambda_C$ được giữ bằng 50. Không thể so sánh hai giá trị này với số 0 của distance-only do penalty bị tắt ở ablation. Muốn định lượng lợi ích capacity của mô hình chính so với distance-only, cần đánh giá lại route distance-only bằng một hàm penalty độc lập với $\lambda_C$.
-
-
-\subsection{Trade-off về time penalty}
-
-Trên full data, tăng $\lambda_T$ từ 50 lên 100 làm time penalty trung bình giảm từ 0,2105 xuống 0,1948, tương đương giảm khoảng 7,46\%. Đổi lại, improvement giảm 0,24 điểm phần trăm và tỷ lệ tuyến xấu đi tăng từ 2,91\% lên 3,85\%. Tác động này phù hợp với cơ chế penalty: thuật toán chấp nhận một số tuyến dài hơn nếu fitness tổng hợp được cải thiện.
-
-Cũng như capacity, time penalty bằng 0 ở distance-only chỉ thể hiện thành phần không được tính. Do đó, kết luận hợp lệ là $(50,100)$ giảm time penalty so với $(50,50)$ trong cùng cách tính; không thể kết luận distance-only có time penalty thấp hơn cả hai.
-
-
-\subsection{Trade-off về thời gian tính toán}
-
-Trên deep sample, runtime trung bình mỗi tuyến của distance-only là 0,02446 giây, của $(50,50)$ là 0,03673 giây và của $(50,100)$ là 0,04824 giây. Kết quả này phản ánh chi phí đánh giá thêm operational penalty và khác biệt giữa các cấu hình.
-
-Trên full run, runtime trung bình lần lượt là 0,04090; 0,03466 và 0,03880 giây mỗi tuyến. Wall runtime tương ứng khoảng 2,66; 2,25 và 2,52 giờ với bốn workers. Thứ tự runtime full không giống deep sample, cho thấy thời gian còn chịu ảnh hưởng của tải hệ thống, I/O và điều kiện chạy tại từng thời điểm. Vì các biến thể không được benchmark xen kẽ trong cùng một phiên cô lập, không nên diễn giải chênh lệch full runtime nhỏ như bằng chứng một fitness phức tạp chạy nhanh hơn.
-
-Historical và Nearest Neighbor có runtime mỗi tuyến nhỏ hơn GA nhiều bậc độ lớn. Đây là trade-off rõ ràng giữa chất lượng tìm kiếm và chi phí tính toán: GA cải thiện khoảng cách mạnh hơn nhưng không phù hợp cho quyết định có yêu cầu phản hồi tức thời nếu không có cơ chế cache, giới hạn ngân sách hoặc xử lý ngoại tuyến.
-
-% TODO HÌNH 5.6: Trade-off chart.
-% Scatter: x=avg_improvement_pct, y=avg_time_penalty, bubble=runtime;
-% chỉ dùng các constrained variants có penalty thực được tính.
-% Có thể thêm panel distance improvement vs runtime cho toàn bộ methods.
+So với mô hình chính, cấu hình $(50,100)$ giảm cải thiện 0,1584 điểm phần trăm và làm distance proxy tăng 0,7583, trong khi tỷ lệ không vi phạm hai proxy tăng 1,7036 điểm. Khi cả hai được đánh giá lại theo hàm chung $(25,75)$, mô hình chính vẫn có fitness thấp hơn 0,2069. Kết quả này nhất quán với lựa chọn $(25,75)$ làm điểm cân bằng từ vòng xác nhận và cho thấy $(50,100)$ là phương án nhấn mạnh hơn vào các proxy vận hành.
 
 
-\section{Phân tích kết quả theo nhóm tuyến}
+\subsection{Sự đánh đổi về chỉ số phạt khả năng xử lý (Capacity Penalty)}
 
-Phân tích nhóm trong mục này mang tính mô tả. Các nhóm không có cùng phân phối về khoảng cách, vùng và tải đơn; vì vậy không nên suy diễn quan hệ nhân quả từ chênh lệch trung bình nếu chưa có kiểm định hoặc mô hình kiểm soát biến nhiễu.
+Trong giai đoạn tinh chỉnh hệ số $\lambda$, việc gia tăng $\lambda_C$ khi duy trì cố định $\lambda_T = 50$ giúp giá trị phạt khả năng xử lý trung bình giảm dần từ 0,139 (tại $\lambda_C = 50$) xuống 0,135 (tại $\lambda_C = 100$) và 0,133 (tại $\lambda_C = 200$). Mức giảm phạt này đi kèm với sự suy giảm nhẹ về hiệu quả cải thiện khoảng cách, giảm từ 11,30\% xuống 11,12\%. Xu hướng quan sát được phù hợp với vai trò của capacity proxy trong việc định hướng lựa chọn nghiệm của giải thuật, nhưng chỉ được diễn giải trong phạm vi các cấu hình đã thử.
+
+Trên toàn bộ dữ liệu, capacity penalty trung bình của distance-only, mô hình chính $(25,75)$ và cấu hình $(50,100)$ lần lượt là 1,1499; 0,1360 và 0,1322. Việc tính penalty độc lập với $\lambda$ cho thấy bổ sung tín hiệu capacity làm giảm mạnh proxy vi phạm; tăng $\lambda_C$ từ 25 lên 50 chỉ tạo thêm mức giảm 0,0038.
+
+
+\subsection{Sự đánh đổi về chỉ số phạt thời gian (Time Penalty)}
+
+Time penalty trung bình lần lượt là 0,3031 đối với distance-only, 0,2011 đối với $(25,75)$ và 0,1951 đối với $(50,100)$. Tăng ưu tiên thời gian tiếp tục giảm penalty 0,0061 nhưng làm giảm hiệu quả khoảng cách. Vì penalty đã được tính hậu nghiệm cho cả distance-only, ba giá trị có thể được so sánh trực tiếp về mặt proxy, dù chưa thể diễn giải như vi phạm SLA thực tế.
+
+
+\subsection{Sự đánh đổi về chi phí tính toán (Computational Cost)}
+
+Trong thực nghiệm trên tập thử nghiệm sâu (deep sample), thời gian chạy (runtime) trung bình trên mỗi tuyến của \texttt{ga\_distance\_only} đạt 0,02446 giây; cấu hình $(50, 50)$ đạt 0,03673 giây và cấu hình $(50, 100)$ đạt 0,04824 giây. Kết quả này phản ánh rõ nét chi phí tính toán phát sinh khi bổ sung các thành phần phạt vận hành vào quá trình đánh giá.
+
+Trong full run 16 workers, wall runtime trung vị của distance-only, $(25,75)$ và $(50,100)$ lần lượt khoảng 22,53; 22,28 và 22,37 phút mỗi seed. Seed 46 của mô hình chính là một ngoại lệ với thời gian 56,40 phút; nguyên nhân cụ thể không được xác định từ các artifact đã lưu, làm trung bình runtime của cấu hình này bị lệch. Vì vậy, trung vị phù hợp hơn để mô tả chi phí điển hình. Chênh lệch nhỏ giữa các cấu hình không được diễn giải như khác biệt thuật toán chắc chắn vì runtime còn chịu tải hệ thống và I/O.
+
+So với giải thuật di truyền, ba baseline Historical, \textit{NN-Historical} và \textit{NN-Candidate} có chi phí tính toán thấp hơn đáng kể. Đây là sự đánh đổi rõ ràng giữa chất lượng tìm kiếm và chi phí tính toán: trong thiết kế thực nghiệm này, GA đạt kết quả tốt hơn các baseline nhưng cần ngân sách lớn hơn, do đó phù hợp hơn với xử lý ngoại tuyến hoặc cần thêm cơ chế lưu tạm và giới hạn thời gian nếu đưa vào hệ thống phản hồi nhanh.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter5/5.6_tradeoff.png}
+    \caption{Phân tích sự đánh đổi giữa mức cải thiện khoảng cách, chỉ số phạt thời gian và thời gian tính toán của các biến thể}
+    \label{fig:tradeoff-ch5}
+\end{figure}
+
+Các đánh đổi về khoảng cách, penalty và thời gian tính toán được tổng hợp trực quan trong Hình~\ref{fig:tradeoff-ch5}.
+
+
+\section{Phân tích kết quả theo phân nhóm tuyến đường}
+
+Các phân tích theo nhóm tuyến trong mục này mang tính chất mô tả thực chứng. Do các nhóm tuyến không đồng nhất về mặt phân phối khoảng cách, đặc điểm địa lý vùng miền và tải lượng đơn hàng, các chênh lệch về giá trị trung bình không mang hàm ý quan hệ nhân quả nếu chưa qua các kiểm định thống kê hoặc mô hình kiểm soát biến nhiễu (confounding variables).
 
 \paragraph{Theo số node.}
-Bảng~\ref{tab:main-by-route-length-ch5} cho thấy mô hình chính không thể thay đổi tuyến hai node, trong khi tuyến ba node đạt improvement tương đối cao nhất. Tuyến năm node có improvement tuyệt đối lớn nhất và tỷ lệ cải thiện cao nhất, nhưng improvement tương đối thấp hơn do khoảng cách gốc lớn.
+Bảng~\ref{tab:main-by-route-length-ch5} cho thấy tuyến hai node không thay đổi sau khi áp dụng ngưỡng sai số $10^{-9}$ đơn vị quy ước. Tuyến ba node có cải thiện tương đối trung bình cao nhất nhưng cũng có tỷ lệ xấu hơn trong cả 10 seed cao nhất; tỷ lệ này giảm dần khi số node tăng.
 
 \begin{table}[htbp]
     \centering
-    \caption{Kết quả mô hình chính theo số node của tuyến}
+    \small
+    \caption{Kết quả phân tích mô hình chính theo số lượng node của tuyến đường}
     \label{tab:main-by-route-length-ch5}
-    \begin{tabular}{|c|r|r|r|r|r|}
-        \hline
-        \textbf{Số node} & \textbf{Số tuyến} & \textbf{Impr.} & \textbf{Impr. \%} & \textbf{Improved \%} & \textbf{Worse \%} \\
-        \hline
-        2 & 3.106 & 0,00 & 0,00 & 0,00 & 0,00 \\
-        \hline
-        3 & 191.172 & 25,06 & 26,33 & 94,93 & 4,30 \\
-        \hline
-        4 & 465.338 & 77,74 & 15,07 & 97,06 & 2,93 \\
-        \hline
-        5 & 259.750 & 84,38 & 12,22 & 98,11 & 1,88 \\
-        \hline
+    \vspace{0.2cm}
+    \begin{tabular}{c c c c c c}
+        \toprule
+        \textbf{Số node} & \textbf{Số tuyến} & \textbf{Impr. (\%)} & \textbf{Worse all (\%)} & \textbf{Worse any (\%)} & \textbf{High-var. (\%)} \\
+        \midrule
+        2 & 3.106   & 0,0000 & 0,0000 & 0,0000 & 0,0000 \\
+        3 & 191.172 & 26,3868 & 1,5928 & 9,6897 & 5,6206 \\
+        4 & 465.338 & 14,9523 & 0,3662 & 10,9056 & 5,4691 \\
+        5 & 259.750 & 12,0810 & 0,1290 & 7,9057 & 3,7625 \\
+        \bottomrule
     \end{tabular}
+    \vspace{0.1cm}
+
+    \raggedright \footnotesize{\textit{Ghi chú:} Worse all/any lần lượt là tỷ lệ tuyến xấu hơn trong cả 10 seed/ít nhất một seed; High-var. là nhóm có độ lệch chuẩn cải thiện từ phân vị 95\% trở lên.}
 \end{table}
 
-Tuyến ba node chỉ có một gene nhưng candidate set có thể rất lớn; GA vì vậy thực hiện lựa chọn node thay thế thay vì sắp xếp. Tỷ lệ worse cao hơn ở nhóm này cho thấy một gene ngẫu nhiên không được seed bằng node lịch sử có thể không tìm lại phương án ban đầu trong ngân sách hữu hạn. Đối với tuyến hai node, capacity/time penalty vẫn có thể khác 0 dù tuyến không thay đổi; penalty này phản ánh đánh giá route cố định chứ không phải hiệu quả tối ưu.
+Đối với tuyến ba node, chromosome chỉ có một gene và GA chủ yếu chọn node thay thế trong một candidate set lớn. Trong 5.084 tuyến xấu hơn ở cả 10 seed, 3.045 tuyến thuộc nhóm ba node. Khoảng cách lịch sử trung bình của toàn bộ nhóm xấu hơn cố định là 205,91, thấp hơn đáng kể mức 563,21 của toàn dữ liệu; do đó phần trăm cải thiện nhạy hơn với thay đổi tuyệt đối trên các tuyến ngắn. Đây là mô tả liên hệ, không phải kết luận nhân quả.
 
-\paragraph{Theo phạm vi vùng.}
-Phạm vi được xác định từ region của tất cả node trên tuyến: tuyến intra-region chỉ chứa node thuộc một vùng, còn inter-region chứa từ hai vùng trở lên. Bảng~\ref{tab:main-by-scope-ch5} cho thấy intra-south có improvement tương đối cao nhất, trong khi inter-region có improvement tuyệt đối đáng kể nhưng tỷ lệ tương đối thấp hơn do khoảng cách gốc lớn.
+\paragraph{Theo phạm vi địa lý.}
+Phạm vi hoạt động của tuyến đường được xác định dựa trên vùng của toàn bộ các node thành phần: tuyến nội vùng (intra-region) chỉ bao gồm các node thuộc cùng một vùng địa lý, trong khi tuyến liên vùng (inter-region) trải dài từ hai vùng trở lên. Bảng~\ref{tab:main-by-scope-ch5} cho thấy nhóm tuyến nội vùng miền Nam (intra-south) đạt mức cải thiện tương đối cao nhất. Trong khi đó, nhóm tuyến liên vùng đạt mức cải thiện tuyệt đối rất đáng kể nhưng chỉ số cải thiện tương đối lại thấp hơn, do quy mô khoảng cách ban đầu của các tuyến liên vùng đạt giá trị lớn.
 
 \begin{table}[htbp]
     \centering
-    \caption{Kết quả mô hình chính theo phạm vi vùng của tuyến}
+    \small
+    \caption{Kết quả phân tích mô hình chính theo phạm vi địa lý của tuyến đường}
     \label{tab:main-by-scope-ch5}
-    \begin{tabular}{|p{0.24\textwidth}|r|r|r|r|r|}
-        \hline
-        \textbf{Nhóm tuyến} & \textbf{Số tuyến} & \textbf{Impr.} & \textbf{Impr. \%} & \textbf{Improved \%} & \textbf{Worse \%} \\
-        \hline
-        Inter-region & 581.171 & 73,37 & 10,62 & 97,79 & 2,06 \\
-        \hline
-        Intra-middle & 31.163 & 80,92 & 20,17 & 93,31 & 4,92 \\
-        \hline
-        Intra-north & 166.085 & 75,97 & 25,62 & 93,72 & 5,69 \\
-        \hline
-        Intra-south & 140.947 & 36,23 & 29,57 & 95,71 & 2,67 \\
-        \hline
+    \vspace{0.2cm}
+    \begin{tabular}{l c c c c c}
+        \toprule
+        \textbf{Nhóm tuyến} & \textbf{Số tuyến} & $\boldsymbol{\Delta D}$ & \textbf{Impr. (\%)} & \textbf{Improved (\%)} & \textbf{Worse (\%)} \\
+        \midrule
+        \texttt{Inter-region} & 581.171 & 72,54 & 10,53\% & 90,64\% & 0,16\% \\
+        \texttt{Intra-middle} & 31.163  & 80,64 & 19,98\% & 82,16\% & 1,07\% \\
+        \texttt{Intra-north}  & 166.085 & 75,82 & 25,59\% & 85,28\% & 1,52\% \\
+        \texttt{Intra-south}  & 140.947 & 35,87 & 29,43\% & 92,16\% & 0,91\% \\
+        \bottomrule
     \end{tabular}
+    \vspace{0.1cm}
+
+    \raggedright \footnotesize{\textit{Ghi chú:} Các giá trị cải thiện là trung bình của thống kê cấp tuyến qua 10 seed. Improved và Worse lần lượt là tỷ lệ tuyến cải thiện/xấu hơn trong cả 10 seed.}
 \end{table}
 
-Intra-north có tỷ lệ tuyến xấu đi cao nhất, 5,69\%, tiếp theo là intra-middle với 4,92\%. Các khác biệt có thể liên quan đến kích thước candidate set, phân bố khoảng cách và tần suất node, nhưng cần phân tích đa biến trước khi quy nguyên nhân cho region.
+Nhóm tuyến nội vùng miền Bắc (intra-north) ghi nhận tỷ lệ tuyến xấu hơn trong cả 10 seed cao nhất với 1,52\%, theo sau là nhóm nội vùng miền Trung (intra-middle) với 1,07\%. Những sự chênh lệch này có thể liên quan đến quy mô của tập ứng viên (\textit{candidate set}), đặc điểm phân bố khoảng cách địa lý hoặc tần suất xuất hiện của các node; tuy nhiên, cần thực hiện các phân tích đa biến chuyên sâu trước khi đưa ra kết luận mang tính nguyên nhân đối với yếu tố vùng miền.
 
-\paragraph{Theo khoảng cách tuyến gốc.}
-Khi chia khoảng cách gốc thành bốn nhóm có số lượng gần bằng nhau, nhóm Q1 đạt improvement tương đối cao nhất nhưng cũng có tỷ lệ worse cao nhất. Nhóm Q4 tạo improvement tuyệt đối lớn nhất.
+\paragraph{Theo khoảng cách tuyến ban đầu.}
+Khi phân chia khoảng cách ban đầu của các tuyến thành bốn nhóm tứ phân vị có quy mô tương đương nhau, nhóm Q1 (khoảng cách ngắn nhất) đạt tỷ lệ cải thiện tương đối cao nhất nhưng đồng thời cũng ghi nhận tỷ lệ tuyến xấu đi cao nhất. Trong khi đó, nhóm Q4 (khoảng cách dài nhất) mang lại mức cải thiện tuyệt đối lớn nhất về mặt cự ly. Các số liệu được trình bày trong Bảng~\ref{tab:main-by-distance-ch5}.
 
 \begin{table}[htbp]
     \centering
-    \caption{Kết quả mô hình chính theo tứ phân vị khoảng cách gốc}
+    \small
+    \caption{Kết quả phân tích mô hình chính theo tứ phân vị khoảng cách ban đầu}
     \label{tab:main-by-distance-ch5}
-    \begin{tabular}{|c|r|r|r|r|r|}
-        \hline
-        \textbf{Nhóm} & \textbf{Avg. original} & \textbf{Impr.} & \textbf{Impr. \%} & \textbf{Improved \%} & \textbf{Worse \%} \\
-        \hline
-        Q1 & 82,91 & 20,79 & 26,69 & 93,11 & 5,31 \\
-        \hline
-        Q2 & 291,73 & 57,16 & 20,77 & 97,81 & 2,04 \\
-        \hline
-        Q3 & 784,98 & 62,75 & 8,70 & 97,44 & 2,30 \\
-        \hline
-        Q4 & 1.093,23 & 132,90 & 10,07 & 97,97 & 1,97 \\
-        \hline
+    \vspace{0.2cm}
+    \begin{tabular}{c c c c c c}
+        \toprule
+        \textbf{Nhóm} & $D^O$ & $\boldsymbol{\Delta D}$ & \textbf{Impr. (\%)} & \textbf{Improved (\%)} & \textbf{Worse (\%)} \\
+        \midrule
+        Q1 & 82,91    & 20,73  & 26,68\% & 85,55\% & 1,50\% \\
+        Q2 & 291,73   & 56,81  & 20,63\% & 93,83\% & 0,44\% \\
+        Q3 & 784,98   & 62,18  & 8,63\%  & 89,12\% & 0,20\% \\
+        Q4 & 1.093,23 & 131,41 & 9,93\%  & 89,98\% & 0,08\% \\
+        \bottomrule
     \end{tabular}
+    \vspace{0.1cm}
+
+    \raggedright \footnotesize{\textit{Ghi chú:} Các giá trị cải thiện là trung bình của thống kê cấp tuyến qua 10 seed. Improved và Worse lần lượt là tỷ lệ tuyến cải thiện/xấu hơn trong cả 10 seed.}
 \end{table}
 
-Tỷ lệ phần trăm nhạy với mẫu số nhỏ, vì vậy Q1 có thể tạo cả improvement percentage lớn và các giá trị âm cực đoan khi thay đổi tuyệt đối không quá lớn. Khi đánh giá rủi ro, cần xem đồng thời improvement tuyệt đối và tương đối.
+Chỉ số phần trăm thường rất nhạy cảm đối với các giá trị mẫu số nhỏ; do đó, nhóm Q1 có thể ghi nhận đồng thời mức tỷ lệ cải thiện rất cao cũng như các giá trị biến thiên âm cực đoan ngay cả khi khoảng cách tuyệt đối thay đổi không đáng kể. Vì vậy, quá trình đánh giá rủi ro đòi hỏi việc xem xét song song cả hai chỉ số cải thiện tuyệt đối và tương đối.
 
-\paragraph{Theo order amount.}
-Tải đơn được chia theo các mốc gần với tứ phân vị của dữ liệu: 1--2, 3--7, 8--36 và trên 36 đơn. Capacity penalty tập trung chủ yếu ở nhóm trên 36 đơn, đạt trung bình 0,531; ba nhóm còn lại gần 0. Nhóm tải cao có improvement tuyệt đối thấp nhất và tỷ lệ worse cao nhất, 4,13\%, cho thấy capacity penalty bắt đầu ảnh hưởng rõ khi $q$ vượt mức lịch sử đại diện của một số node.
+\paragraph{Theo lượng đơn hàng (\textit{Order Amount}).}
+Tải lượng đơn hàng được phân nhóm dựa trên các mốc tiệm cận với tứ phân vị của dữ liệu thực nghiệm: 1--2 đơn, 3--7 đơn, 8--36 đơn và trên 36 đơn. Chỉ số phạt khả năng xử lý tập trung chủ yếu ở nhóm tải cao (trên 36 đơn) với giá trị trung bình đạt 0,548, trong khi chỉ số này ở ba nhóm còn lại tiệm cận mức 0. Đáng chú ý, nhóm tải cao ghi nhận mức cải thiện tuyệt đối thấp nhất và tỷ lệ tuyến xấu hơn trong cả 10 seed cao nhất với 1,05\%. Kết quả cho thấy thành phần phạt khả năng xử lý biểu hiện rõ nhất khi tải đơn $q$ vượt quá ngưỡng đại diện lịch sử của một số node thành phần. Chi tiết theo nhóm tải được báo cáo trong Bảng~\ref{tab:main-by-orders-ch5}.
 
 \begin{table}[htbp]
     \centering
-    \caption{Kết quả mô hình chính theo nhóm tải đơn hàng}
+    \small
+    \caption{Kết quả phân tích mô hình chính theo nhóm tải lượng đơn hàng}
     \label{tab:main-by-orders-ch5}
-    \begin{tabular}{|c|r|r|r|r|r|}
-        \hline
-        \textbf{Order amount} & \textbf{Số tuyến} & \textbf{Impr.} & \textbf{Impr. \%} & \textbf{Worse \%} & $\boldsymbol{P_C}$ \\
-        \hline
-        1--2 & 292.545 & 96,86 & 16,84 & 2,63 & 0,000 \\
-        \hline
-        3--7 & 183.892 & 67,76 & 15,80 & 2,34 & 0,000 \\
-        \hline
-        8--36 & 214.648 & 60,85 & 16,45 & 2,49 & 0,000 \\
-        \hline
-        Trên 36 & 228.281 & 39,54 & 16,90 & 4,13 & 0,531 \\
-        \hline
+    \vspace{0.2cm}
+    \begin{tabular}{c c c c c c}
+        \toprule
+        \textbf{Lượng đơn hàng} & \textbf{Số tuyến} & $\boldsymbol{\Delta D}$ & \textbf{Impr. (\%)} & \textbf{Worse (\%)} & $\bar{P}_C$ \\
+        \midrule
+        1--2     & 292.545 & 95,92 & 16,67\% & 0,41\% & 0,000 \\
+        3--7     & 183.892 & 67,04 & 15,66\% & 0,36\% & 0,000 \\
+        8--36    & 214.648 & 60,17 & 16,31\% & 0,39\% & 0,000 \\
+        Trên 36  & 228.281 & 39,48 & 17,01\% & 1,05\% & 0,548 \\
+        \bottomrule
     \end{tabular}
+    \vspace{0.1cm}
+
+    \raggedright \footnotesize{\textit{Ghi chú:} Các giá trị cải thiện và $\bar{P}_C$ là trung bình của thống kê cấp tuyến qua 10 seed; Worse là tỷ lệ tuyến xấu hơn trong cả 10 seed.}
 \end{table}
 
-% TODO HÌNH 5.7: Small multiples cho group analysis.
-% A: improvement_pct theo route_len; B: worse_pct theo route_scope;
-% C: improvement tuyệt đối theo distance quartile; D: capacity penalty theo order group.
-% Các số trong bốn bảng trên có thể dùng để sinh hình.
-
-
-\section{Phân tích các trường hợp không cải thiện}
-
-\subsection{Tỷ lệ tuyến bị xấu đi}
-
-Distance-only có 8.751 tuyến bị xấu đi, chiếm 0,95\%; nếu tính cả tuyến không đổi, số non-improved là 13.131, tương đương 1,43\%. Mô hình chính có 26.744 tuyến xấu đi, chiếm 2,91\%, và 31.395 tuyến non-improved, chiếm 3,41\%. Cấu hình sensitivity có 35.360 tuyến xấu đi, chiếm 3,85\%, và 40.173 tuyến non-improved, chiếm 4,37\%.
-
-Việc tỷ lệ worse tăng theo $\lambda_T$ không nhất thiết là lỗi logic, vì fitness cho phép hy sinh distance để giảm penalty. Tuy nhiên, distance-only vẫn có tuyến xấu đi dù chỉ tối ưu khoảng cách. Nguyên nhân là tuyến lịch sử không được đưa bắt buộc vào quần thể và GA không bảo đảm tìm thấy một candidate tốt hơn trong ngân sách hữu hạn.
-
-
-\subsection{Các trường hợp xấu nhất}
-
-Bảng~\ref{tab:worst-main-routes-ch5} trình bày năm trường hợp có improvement tuyệt đối thấp nhất của mô hình chính. Toàn bộ năm trường hợp đều là inter-region, có order amount bằng 1 và phần lớn là tuyến ba node. Capacity penalty bằng 0 nhưng time penalty dương, cho thấy lựa chọn node thay thế không được giải thích bởi capacity overload.
-
-\begin{table}[htbp]
+\begin{figure}[htbp]
     \centering
-    \scriptsize
-    \caption{Năm trường hợp xấu nhất của mô hình chính theo improvement tuyệt đối}
-    \label{tab:worst-main-routes-ch5}
-    \begin{tabular}{|r|c|r|r|r|r|r|}
-        \hline
-        \textbf{Row ID} & \textbf{Nodes} & \textbf{Original} & \textbf{Predicted} & \textbf{Impr.} & \textbf{Impr. \%} & $\boldsymbol{P_T}$ \\
-        \hline
-        236314 & 3 & 900,73 & 1.299,73 & -399,00 & -44,30 & 15,126 \\
-        \hline
-        295310 & 3 & 901,23 & 1.124,15 & -222,92 & -24,73 & 2,033 \\
-        \hline
-        182801 & 3 & 923,66 & 1.115,21 & -191,55 & -20,74 & 3,908 \\
-        \hline
-        414496 & 3 & 907,02 & 1.087,08 & -180,06 & -19,85 & 0,876 \\
-        \hline
-        652322 & 4 & 928,10 & 1.106,48 & -178,39 & -19,22 & 3,556 \\
-        \hline
-    \end{tabular}
-\end{table}
+    \includegraphics[width=0.8\textwidth]{HangLT/Figures/Chapter5/5.7_group_small_multiples.png}
+    \caption{Mức cải thiện trung bình và tỷ lệ xấu hơn trong cả 10 seed của mô hình chính theo nhóm tuyến}
+    \label{fig:group-small-multiples-ch5}
+\end{figure}
 
-Trường hợp xấu nhất thay node trung gian \texttt{S025} bằng \texttt{S021}, làm predicted distance tăng 399,00. Một số trường hợp khác thay SOC bằng HUB vì candidate set chỉ kiểm tra region. Kết quả này nhấn mạnh rằng cùng vùng chưa đủ để bảo đảm vai trò vận hành tương đương.
-
-% TODO HÌNH 5.8: Minh họa 1--2 worst cases.
-% Có thể vẽ hai route trên mặt phẳng tọa độ biến đổi: original nét liền,
-% predicted nét đứt; tuyệt đối không gắn tọa độ với bản đồ địa lý thật.
-% Nguồn: ga_capacity_time_lc50_lt50_worst_routes.csv và location encoded.
+Hình~\ref{fig:group-small-multiples-ch5} tổng hợp các khác biệt của mô hình chính giữa những nhóm tuyến vừa phân tích.
 
 
-\subsection{Nguyên nhân}
+\section{Phân tích các trường hợp không được cải thiện}
 
-Có bốn nhóm nguyên nhân chính:
+\subsection{Tỷ lệ các tuyến đường có kết quả kém hơn}
+
+Sau khi coi $|\Delta D|\leq10^{-9}$ đơn vị quy ước là không đổi, distance-only có 0,9420\% quan sát tuyến--seed xấu hơn; tỷ lệ tương ứng của mô hình chính và $(50,100)$ là 3,3119\% và 3,8341\%. Đối với mô hình chính, 5.084 tuyến (0,5530\%) xấu hơn trong cả 10 seed và 89.807 tuyến (9,7684\%) xấu hơn trong ít nhất một seed. Ngược lại, 823.932 tuyến (89,6196\%) cải thiện ở cả 10 seed.
+
+Tỷ lệ xấu hơn tăng khi bổ sung hoặc tăng penalty phù hợp với cơ chế trade-off của fitness. Tuy nhiên, việc vẫn có tuyến xấu hơn ở distance-only cho thấy GA không bảo đảm thống trị tuyến lịch sử trong ngân sách hữu hạn vì tuyến lịch sử chưa được đưa làm incumbent bắt buộc.
+
+
+\subsection{Phân tích các trường hợp có kết quả kém nhất}
+
+Nhóm 5.084 tuyến xấu hơn trong cả 10 seed có khoảng cách lịch sử trung bình 205,91, thấp hơn mức 563,21 của toàn bộ dữ liệu; mức cải thiện trung bình của nhóm là $-7,4679\%$. Trạng thái không vi phạm hai proxy chỉ xuất hiện trong trung bình 25,8556\% số seed của nhóm này. Tuy nhiên, chỉ số nhị phân đó chưa đủ để xác định mức suy giảm khoảng cách có được đánh đổi bằng việc giảm penalty hay không; kết luận này cần so sánh trực tiếp thay đổi penalty với tuyến lịch sử.
+
+Trong nhóm xấu hơn cố định, 3.045 tuyến có ba node, 1.704 tuyến có bốn node và 335 tuyến có năm node. Tỷ lệ xấu hơn cố định lần lượt là 1,5928\%, 0,3662\% và 0,1290\%. Ngoài ra, 45.968 tuyến thuộc 5\% có độ biến động cao nhất, với ngưỡng độ lệch chuẩn cải thiện 6,2864 điểm phần trăm; khoảng cách lịch sử trung bình của nhóm này là 201,16. Các kết quả gợi ý rằng phần trăm cải thiện nhạy hơn trên tuyến ngắn và không gian lựa chọn nhỏ, nhưng đây chỉ là bằng chứng mô tả.
+
+
+\subsection{Các cơ chế có thể liên quan}
+
+Từ thiết kế thuật toán và các kết quả mô tả, bốn cơ chế sau có thể liên quan đến các trường hợp tuyến đường không đạt cải thiện. Ngoại trừ tác động trực tiếp của hàm fitness đa thành phần, các cơ chế còn lại được xem là giả thuyết giải thích và chưa cấu thành bằng chứng nhân quả:
 
 \begin{itemize}
-    \item \textbf{Objective đa thành phần:} nghiệm có distance lớn hơn vẫn có thể được chọn nếu tổng penalty đủ thấp. Đây là nguyên nhân đặc biệt quan trọng với hai constrained variants.
-    \item \textbf{Candidate replacement:} GA thay node trong toàn bộ tập cùng region, không chỉ reorder node lịch sử và chưa lọc theo loại cơ sở hoặc lane khả dụng.
-    \item \textbf{Proxy vận hành:} capacity được ước lượng từ phân vị lịch sử; waiting/travel time dùng trung bình và fallback. Sai số proxy có thể hướng fitness đến một node không phù hợp trong thực tế.
-    \item \textbf{Tính ngẫu nhiên và ngân sách hữu hạn:} quần thể không chứa bắt buộc tuyến lịch sử; với candidate set lớn, GA có thể không lấy mẫu hoặc không duy trì node lịch sử. Một seed và 50 generations không bảo đảm tìm được nghiệm trội hơn.
+    \item \textbf{Tối ưu hàm mục tiêu đa thành phần (Multi-objective Fitness):} Một nghiệm phương án có khoảng cách địa lý lớn hơn vẫn có thể được thuật toán lựa chọn nếu tổng giá trị phạt vận hành giảm đủ mạnh để mang lại điểm độ thích nghi tổng thể tối ưu hơn. Đây là nguyên nhân trực tiếp mang tính thiết kế đối với các biến thể tích hợp ràng buộc vận hành.
+
+    \item \textbf{Cơ chế thay thế node ứng viên (\textit{Candidate Replacement}):} Giải thuật di truyền (GA) thực hiện thay thế các node trong toàn bộ tập ứng viên thuộc cùng vùng địa lý, chứ không chỉ dừng lại ở việc hoán vị thứ tự các node lịch sử. Đồng thời, mô hình hiện tại chưa áp dụng các bộ lọc chuyên sâu theo loại hình cơ sở (HUB/SOC) hoặc luồng vận chuyển (lane) khả dụng.
+
+    \item \textbf{Mô phỏng sai số từ các chỉ số đại diện (\textit{Operational Proxies}):} Chỉ số khả năng xử lý được ước lượng thông qua phân vị dữ liệu lịch sử; trong khi thời gian chờ và thời gian di chuyển sử dụng giá trị trung bình kết hợp với cơ chế dự phòng (fallback). Sai số từ các chỉ số đại diện này có thể định hướng hàm độ thích nghi chọn lựa các node không thực sự phù hợp trong môi trường vận hành thực tế.
+
+    \item \textbf{Tính ngẫu nhiên và giới hạn ngân sách tính toán (\textit{Stochasticity \& Finite Budget}):} Quần thể ban đầu không bắt buộc phải chứa tuyến lịch sử. Đối với candidate set lớn, GA có thể không lấy mẫu hoặc duy trì được node lịch sử tốt. Việc chạy 10 seed với 50 thế hệ cho phép lượng hóa độ ổn định nhưng vẫn không bảo đảm luôn tìm thấy nghiệm vượt trội.
 \end{itemize}
 
-Ngoài ra, repair chỉ hạn chế chứ chưa bảo đảm loại toàn bộ node trùng. Ví dụ trong các worst cases của distance-only có tuyến đề xuất chứa cùng một HUB ở hai vị trí trung gian. Trùng node có thể làm thay đổi distance theo cách không phản ánh tuyến vận hành hợp lệ.
+Bộ validator riêng sau tối ưu xác nhận 100\% lời giải của cả ba cấu hình hợp lệ về cấu trúc trên mọi seed: giữ đúng hai hub, đúng chiều dài, node thuộc candidate set, không trùng node trung gian và distance/fitness tính lại khớp kết quả. Việc kiểm tra này xác nhận tính nhất quán cấu trúc và số học của đầu ra, không xác nhận tính khả thi ngoài thực địa. Trạng thái ``khả thi vận hành'' trong chương này chỉ có nghĩa hai proxy penalty bằng 0, không phải xác nhận lane, SLA hay capacity vật lý.
 
 
-\subsection{Biện pháp kiểm soát khi triển khai}
+\subsection{Biện pháp kiểm soát rủi ro khi triển khai ứng dụng}
 
-Các biện pháp sau có thể giảm rủi ro khi chuyển từ thử nghiệm sang hỗ trợ quyết định:
+Nhằm giảm thiểu rủi ro khi chuyển giao mô hình từ môi trường thử nghiệm sang hệ thống hỗ trợ quyết định vận hành thực tế, các giải pháp kỹ thuật sau đây cần được áp dụng:
 
 \begin{itemize}
-    \item thêm tuyến lịch sử vào quần thể ban đầu và dùng nó làm incumbent;
-    \item chỉ chấp nhận tuyến đề xuất nếu thỏa một acceptance rule xác định trước, chẳng hạn fitness tốt hơn và distance không vượt ngưỡng cho phép;
-    \item fallback về tuyến lịch sử khi GA thất bại, không cải thiện hoặc vi phạm feasibility check;
-    \item lọc candidate theo region, loại cơ sở, lane khả dụng, lịch kết nối và quy tắc nghiệp vụ;
-    \item kiểm tra uniqueness, khả năng kết nối và capacity/time sau tối ưu bằng một validator độc lập;
-    \item chạy nhiều seed hoặc tăng ngân sách đối với tuyến có rủi ro cao;
-    \item lưu lý do chấp nhận/từ chối để hỗ trợ audit và điều chỉnh hệ số.
+    \item \textbf{Khởi tạo cá thể cơ sở (\textit{Incumbent Seeding}):} Đưa trực tiếp phương án tuyến lịch sử vào quần thể ban đầu và thiết lập làm nghiệm cơ sở (\textit{incumbent}), qua đó tạo một mốc so sánh sẵn có trong quá trình tìm kiếm. Việc một đề xuất có được chấp nhận hay không vẫn phải tuân theo quy tắc kiểm tra sau tối ưu.
+
+    \item \textbf{Cơ chế chấp nhận nghiệm nghiêm ngặt (\textit{Acceptance Rule}):} Chỉ phê duyệt phương án tuyến đề xuất nếu đáp ứng đầy đủ các quy tắc xác định trước, chẳng hạn như giá trị độ thích nghi tối ưu hơn và khoảng cách đề xuất không vượt quá ngưỡng sai lệch cho phép so với tuyến gốc.
+
+    \item \textbf{Cơ chế dự phòng an toàn (\textit{Fallback Mechanism}):} Tự động kích hoạt phương án trả về tuyến lịch sử ban đầu khi GA thất bại trong việc tìm kiếm, không tạo ra cải thiện hoặc vi phạm các kiểm tra tính khả thi (\textit{feasibility check}).
+
+    \item \textbf{Lọc tập ứng viên đa tầng (\textit{Multi-level Candidate Filtering}):} Tinh chỉnh tập ứng viên không chỉ theo vùng địa lý (\textit{region}) mà còn kết hợp phân loại cơ sở (SOC/HUB), luồng vận tải khả dụng, lịch trình kết nối xe và các quy tắc nghiệp vụ vận hành thực tế.
+
+    \item \textbf{Kiểm định độc lập sau tối ưu (\textit{Post-optimization Validation}):} Sử dụng một bộ kiểm định độc lập (\textit{validator}) để đánh giá lại tính duy nhất của node (\textit{uniqueness}), khả năng kết nối hạ tầng và mức độ vi phạm khả năng xử lý/thời gian sau khi GA kết thúc.
+
+    \item \textbf{Mở rộng ngân sách tìm kiếm cho tuyến rủi ro (\textit{Adaptive Budgeting}):} Tăng cường số lượng hạt giống ngẫu nhiên (\textit{multi-seed runs}) hoặc mở rộng số lượng thế hệ đối với các tuyến đường có tính chất phức tạp và rủi ro cao.
+
+    \item \textbf{Lưu trữ nhật ký phục vụ truy xuất (\textit{Audit Logging}):} Ghi lại đầy đủ lịch sử lý do chấp nhận hoặc từ chối phương án tuyến đề xuất, làm cơ sở dữ liệu hỗ trợ quá trình kiểm toán kỹ thuật và tinh chỉnh các hệ số phạt trong tương lai.
 \end{itemize}
 
-Một acceptance rule quan trọng là không chỉ so sánh fitness giữa các cá thể GA mà còn so sánh tuyến tốt nhất với tuyến lịch sử đã được đánh giá bằng cùng hàm. Cơ chế này bảo đảm thuật toán không trả về phương án tệ hơn incumbent theo tiêu chí đã định nghĩa.
+Trong các giải pháp trên, quy tắc chấp nhận nghiệm đóng vai trò cốt lõi: hệ thống không chỉ so sánh điểm độ thích nghi giữa các cá thể trong quần thể GA, mà còn phải đối sánh phương án tốt nhất với tuyến lịch sử gốc đã được đánh giá trên cùng một hàm mục tiêu. Khi được áp dụng nhất quán, quy tắc này có thể ngăn hệ thống chấp nhận đề xuất vượt quá các ngưỡng suy giảm đã xác định; điều này không đồng nghĩa với bảo đảm phương án khả thi trong vận hành thực tế.
 
 
-\section{Thảo luận kết quả}
+\section{Thảo luận kết quả thực nghiệm}
 
 \subsection{Trả lời các câu hỏi nghiên cứu}
 
-\paragraph{Câu hỏi nghiên cứu 1.}
-Phương pháp dựa trên tính toán tiến hóa có giảm khoảng cách so với tuyến lịch sử hay không? Kết quả trả lời là có trên phần lớn dữ liệu. Distance-only đạt improvement trung bình 17,09\% và mô hình chính đạt 16,56\%; tỷ lệ tuyến cải thiện tương ứng là 98,57\% và 96,59\%. Tuy nhiên, kết quả không đồng nhất trên mọi tuyến và vẫn tồn tại các trường hợp xấu đi.
+\paragraph{Câu hỏi nghiên cứu 1 (\textit{Research Question 1}).}
+\textit{Phương pháp tối ưu dựa trên giải thuật tiến hóa có khả năng rút ngắn khoảng cách so với phương án tuyến lịch sử hay không?}
 
-\paragraph{Câu hỏi nghiên cứu 2.}
-GA khác Nearest Neighbor như thế nào về chất lượng và chi phí? Nearest Neighbor đạt improvement trung bình 0,124\%, trong khi mô hình chính đạt 16,56\%. Đổi lại, runtime mỗi tuyến của mô hình chính lớn hơn Nearest Neighbor trên ba bậc độ lớn. Chênh lệch chất lượng còn phản ánh không gian tìm kiếm rộng hơn của GA, do đó không thể chỉ quy cho ưu thế của population-based search.
+Kết quả xác nhận câu trả lời là \textbf{có} trên phần lớn dữ liệu. Distance-only đạt cải thiện trung bình 17,0858\%, mô hình chính đạt 16,4685\%; tỷ lệ quan sát tuyến--seed cải thiện tương ứng là 98,5777\% và 96,1723\%. Tuy vậy, mô hình chính còn 5.084 tuyến xấu hơn trong cả 10 seed.
 
-\paragraph{Câu hỏi nghiên cứu 3.}
-Capacity và time penalty ảnh hưởng như thế nào? Việc bổ sung hai penalty làm improvement giảm khoảng 0,54 điểm phần trăm so với distance-only. Tăng $\lambda_T$ từ 50 lên 100 tiếp tục giảm time penalty khoảng 7,46\%, đồng thời giảm improvement và tăng tỷ lệ worse. Kết quả xác nhận các penalty tác động đến lựa chọn nghiệm và tạo trade-off có thể quan sát được.
+\paragraph{Câu hỏi nghiên cứu 2 (\textit{Research Question 2}).}
+\textit{Giải thuật di truyền (GA) khác biệt như thế nào so với các mốc đối chứng Lân cận gần về chất lượng lời giải và chi phí tính toán?}
 
-\paragraph{Câu hỏi nghiên cứu 4.}
-Những đặc điểm nào thường xuất hiện khi thuật toán không cải thiện? Tỷ lệ worse cao hơn ở tuyến ba node, nhóm khoảng cách gốc Q1, nhóm order amount trên 36 và các tuyến intra-north/intra-middle. Các worst cases tuyệt đối của mô hình chính tập trung ở tuyến inter-region tải thấp với một node trung gian. Đây là các association mô tả, chưa phải bằng chứng nhân quả; chúng giúp xác định nhóm cần acceptance rule và kiểm tra bổ sung.
+\textit{NN-Historical} đạt cải thiện 0,124\% nhưng chỉ hoán vị các node trung gian lịch sử. \textit{NN-Candidate} dùng cùng các tập ứng viên theo vị trí và đạt 11,1103\%, trong khi GA chính đạt 16,4685\%, có fitness chung tốt hơn trên 84,5484\% tuyến và tỷ lệ không vi phạm hai proxy cao hơn 19,7277 điểm phần trăm. Đổi lại, GA cần quần thể, 50 thế hệ và 10 seed, còn \textit{NN-Candidate} hoàn tất trong 73,34 giây.
+
+\paragraph{Câu hỏi nghiên cứu 3 (\textit{Research Question 3}).}
+\textit{Thành phần phạt khả năng xử lý (Capacity Penalty) và thời gian (Time Penalty) ảnh hưởng như thế nào đến quyết định tối ưu?}
+
+So với distance-only, mô hình chính hy sinh 0,6174 điểm phần trăm cải thiện nhưng tăng tỷ lệ không vi phạm hai proxy 14,4716 điểm. Chuyển từ $(25,75)$ sang $(50,100)$ giảm capacity penalty 0,0038 và time penalty 0,0061, đồng thời làm giảm cải thiện 0,1584 điểm. Các penalty vì vậy tác động trực tiếp đến lựa chọn nghiệm và tạo trade-off định lượng.
+
+\paragraph{Câu hỏi nghiên cứu 4 (\textit{Research Question 4}).}
+\textit{Những đặc tính đặc trưng nào thường xuất hiện ở các trường hợp thuật toán không mang lại cải thiện?}
+
+Nhóm xấu hơn trong cả 10 seed có khoảng cách lịch sử trung bình 205,91 so với 563,21 của toàn dữ liệu; 3.045/5.084 trường hợp là tuyến ba node. Nhóm 5\% biến động cao nhất cũng có khoảng cách lịch sử trung bình thấp, 201,16. Các liên hệ này gợi ý ưu tiên acceptance rule cho tuyến ngắn và ít node, nhưng không được diễn giải như quan hệ nhân quả.
 
 
 \subsection{Ý nghĩa đối với vận hành logistics}
 
-Kết quả cho thấy dữ liệu lịch sử có thể được dùng để tạo đề xuất node trung gian thay thế thay vì duy trì tuyến như một cấu hình bất biến. Mô hình chính cung cấp một cơ chế định lượng để cân bằng distance proxy với dấu hiệu capacity và thời gian. Trong vận hành, phương pháp phù hợp hơn với vai trò sinh candidate hoặc hỗ trợ planner, không nên tự động thay thế quyết định điều phối.
+Kết quả cho thấy dữ liệu lịch sử có thể được dùng để tạo đề xuất node trung gian thay thế thay vì duy trì tuyến như một cấu hình bất biến. Mô hình chính cung cấp một cơ chế định lượng để cân bằng distance proxy với dấu hiệu capacity và thời gian. Trong vận hành, phương pháp này phù hợp với vai trò sinh candidate hoặc hỗ trợ planner, không nên tự động thay thế quyết định điều phối.
 
-Giá trị thực tế nằm ở khả năng sàng lọc số lượng lớn tuyến và chỉ ra những trường hợp có tiềm năng cải thiện. Trước triển khai, distance proxy phải được thay bằng ma trận đường bộ hoặc travel time đáng tin cậy; capacity/time proxy phải được hiệu chỉnh bằng dữ liệu công suất, lịch chuyến và SLA. Các đề xuất cũng cần được kiểm tra ở cấp toàn mạng vì tối ưu độc lập từng tuyến có thể đồng thời chuyển tải về cùng một node.
+Giá trị thực tế của phương pháp còn nằm ở khả năng sàng lọc số lượng lớn tuyến và chỉ ra những trường hợp có tiềm năng cải thiện. Trước triển khai, distance proxy phải được thay bằng ma trận đường bộ hoặc travel time đáng tin cậy; capacity/time proxy phải được hiệu chỉnh bằng dữ liệu công suất, lịch chuyến và SLA. Các đề xuất cũng cần được kiểm tra ở cấp toàn mạng vì tối ưu độc lập từng tuyến có thể đồng thời chuyển tải về cùng một node.
 
 
 \subsection{So sánh với các nghiên cứu liên quan}
 
-Kết quả Nearest Neighbor củng cố nhận định trong tài liệu rằng heuristic tham lam nhanh nhưng có thể xa nghiệm tốt và không bảo đảm tối ưu \cite{rosenkrantz1977}. Việc tăng population và generations cải thiện kết quả đồng thời làm tăng chi phí tính toán cũng phù hợp với đặc trưng chung của evolutionary computing: chất lượng tìm kiếm phụ thuộc ngân sách đánh giá và cân bằng exploration--exploitation \cite{eiben2015}.
+Kết quả của hai đối chứng Lân cận gần \textit{NN-Historical} và \textit{NN-Candidate} phù hợp với nhận định kinh điển rằng heuristic tham lam có tốc độ thực thi nhanh nhưng có thể rời xa nghiệm tối ưu và không bảo đảm hội tụ về lời giải tốt nhất \cite{rosenkrantz1977}. Việc gia tăng quy mô quần thể và số lượng thế hệ giúp nâng cao chất lượng nghiệm thu được, đồng thời làm gia tăng chi phí tính toán; điều này phù hợp với nguyên lý cơ bản của tính toán tiến hóa: chất lượng tìm kiếm phụ thuộc trực tiếp vào ngân sách đánh giá và khả năng cân bằng giữa hai quá trình khai phá (exploration) và khai thác (exploitation) \cite{eiben2015}.
 
-Trade-off quan sát được khi tăng penalty phù hợp với nguyên lý constraint handling bằng hàm phạt: hệ số lớn hơn làm vi phạm tốn kém hơn nhưng có thể làm suy giảm mục tiêu gốc \cite{coello2002}. Các phương pháp Hybrid Genetic Algorithm và Hybrid Genetic Search trong nghiên cứu VRP thường kết hợp population, local search, diversity management và penalty thích nghi \cite{vidal2012,vidal2022}. GA của luận văn đơn giản hơn, dùng penalty cố định và chưa có local search; vì vậy so sánh chỉ mang tính định hướng phương pháp, không phải benchmark định lượng trực tiếp.
+Sự đánh đổi (trade-off) được ghi nhận khi tăng hệ số phạt là hoàn toàn nhất quán với nguyên lý xử lý ràng buộc (constraint handling) bằng hàm phạt: hệ số phạt lớn hơn sẽ gia tăng mức độ nghiêm trọng đối với các vi phạm ràng buộc, nhưng đồng thời có thể làm suy giảm hiệu quả tối ưu của hàm mục tiêu khoảng cách gốc \cite{coello2002}. Các phương pháp thuật toán di truyền lai (\textit{Hybrid Genetic Algorithm}) và tìm kiếm di truyền lai (\textit{Hybrid Genetic Search}) trong các nghiên cứu về bài toán VRP thường kết hợp cơ chế quần thể, thuật toán tìm kiếm cục bộ, quản lý độ đa dạng và phạt thích nghi \cite{vidal2012,vidal2022}. Thuật toán GA được đề xuất trong luận văn có cấu trúc tối giản hơn, áp dụng hệ số phạt cố định và chưa tích hợp cơ chế tìm kiếm cục bộ; do đó, các đối sánh được thực hiện chỉ mang tính chất định hướng về mặt phương pháp luận, chứ không cấu thành một đánh giá định chuẩn (benchmark) định lượng trực tiếp.
 
-Đối với middle-mile, nghiên cứu thiết kế mạng có thể tích hợp lead time, hợp nhất hàng và quyết định mạng lưới ở cấp cao hơn \cite{greening2023}. Luận văn chỉ tái cấu trúc từng tuyến lịch sử bằng proxy vận hành. Sự khác biệt về đơn vị quyết định, dữ liệu và hàm mục tiêu không cho phép đặt các con số improvement của luận văn cạnh kết quả từ VRP hoặc network design như cùng một benchmark.
+Đối với chặng middle-mile, các nghiên cứu về thiết kế mạng lưới thường tích hợp thời gian hoàn thành đơn hàng (lead time), quá trình hợp nhất hàng hóa và các quyết định tối ưu mạng lưới ở cấp độ chiến lược cao hơn \cite{greening2023}. Trong khi đó, luận văn tập trung tái cấu trúc từng phương án tuyến lịch sử dựa trên các chỉ số đại diện vận hành. Sự khác biệt căn bản về đơn vị ra quyết định, đặc tính dữ liệu và cấu trúc hàm mục tiêu không cho phép đặt các chỉ số cải thiện của luận văn bên cạnh kết quả từ các bài toán VRP hoặc thiết kế mạng lưới như trên cùng một hệ quy chuẩn đánh giá.
 
 
 \subsection{Tính công bằng của phép so sánh}
 
-Historical, Nearest Neighbor và GA có vai trò khác nhau. Historical không tìm kiếm; Nearest Neighbor chỉ reorder node trung gian hiện hữu; GA có thể thay node bằng candidate cùng region. Vì vậy, Nearest Neighbor là baseline vận hành đơn giản, không phải đối chứng hoàn toàn tương đương với GA.
-
-Hai điều kiện tối thiểu để bảng so sánh có ý nghĩa là sử dụng cùng tập tuyến hợp lệ và cùng hàm khoảng cách. Chương này đã lọc Historical/Nearest Neighbor về 919.366 row ID dùng cho GA. Tuy nhiên, điều kiện cùng không gian nghiệm chưa được đáp ứng. Một đánh giá chặt chẽ hơn cần bổ sung ít nhất hai ablation: GA chỉ reorder các node lịch sử để so với Nearest Neighbor, và một heuristic đơn giản được phép chọn node theo region để so với GA replacement.
-
-Ngoài ra, các phương pháp không dùng cùng ngân sách tính toán. Nearest Neighbor thực hiện một chuỗi quyết định tham lam, trong khi GA đánh giá nhiều cá thể qua 50 generations. Do đó, kết luận phù hợp là GA tạo đề xuất tốt hơn trong thiết kế và ngân sách đã chọn; không phải GA luôn vượt trội về hiệu quả thuật toán trên mọi điều kiện.
+Historical không tìm kiếm; \textit{NN-Historical} chỉ hoán vị node lịch sử; \textit{NN-Candidate} và GA cùng được phép chọn node từ các candidate set theo vị trí. \textit{NN-Candidate} vì vậy là đối chứng có cùng phạm vi ứng viên, còn \textit{NN-Historical} chỉ là mốc tham chiếu hẹp. Hai phương pháp dùng cùng các tập ứng viên vẫn khác ngân sách: baseline thực hiện một chuỗi quyết định tham lam, trong khi GA đánh giá quần thể qua 50 thế hệ. Kết luận phù hợp là GA đạt kết quả tốt hơn baseline tham lam trong thiết kế và ngân sách đã chọn, không phải luôn vượt trội mọi heuristic.
 
 
-\subsection{Hạn chế của kết quả thực nghiệm}
+\subsection{Thảo luận về phạm vi áp dụng và tính thỏa đáng của thực nghiệm}
 
-Các hạn chế chính gồm:
+Để có góc nhìn khách quan về các kết quả thực nghiệm đạt được, quá trình phân tích và lý giải số liệu cần được đặt trong bối cảnh các đặc tính kỹ thuật và phạm vi thiết kế của nghiên cứu:
 
 \begin{itemize}
-    \item distance được tính trên tọa độ đã biến đổi và không phản ánh mạng đường bộ thực;
-    \item candidate theo region chưa bảo đảm cùng loại cơ sở, lane vận tải hoặc lịch khai thác;
-    \item capacity và thời gian là proxy từ lịch sử, không phải capacity thiết kế, traffic thời gian thực, time window hoặc SLA chính thức;
-    \item mô hình tối ưu từng tuyến độc lập, chưa xét tương tác tải giữa nhiều tuyến và chưa phân công phương tiện;
-    \item penalty của thành phần bị tắt không được tính hậu nghiệm, làm hạn chế so sánh feasibility với distance-only;
-    \item GA chỉ được đánh giá với một seed; chưa có khoảng tin cậy hoặc kiểm định độ ổn định qua nhiều seed;
-    \item Historical không được seed bắt buộc vào quần thể, repair chưa bảo đảm uniqueness và chưa có post-optimization feasibility validator;
-    \item so sánh Nearest Neighbor và GA không dùng cùng không gian tìm kiếm hoặc cùng ngân sách;
-    \item phân tích nhóm là mô tả và chưa kiểm soát biến nhiễu;
-    \item metric phần trăm có thể cực đoan khi khoảng cách gốc nhỏ; cần đọc cùng improvement tuyệt đối;
-    \item pipeline chưa benchmark với exact solver hoặc một metaheuristic hiện đại trên cùng formulation.
+    \item \textbf{Đặc tính dữ liệu và chỉ số đại diện (\textit{Data \& Operational Proxies}):} Chỉ số khoảng cách được tính toán dựa trên không gian tọa độ đã biến đổi chứ chưa phản ánh chính xác mạng lưới đường bộ thực tế. Đồng thời, các thông số về khả năng xử lý và thời gian vận hành mang bản chất là các chỉ số đại diện được ước lượng từ dữ liệu lịch sử, thay vì dựa trên khả năng xử lý thiết kế, cửa sổ thời gian (time window) hoặc SLA chính thức.
+
+    \item \textbf{Phạm vi tối ưu và ngân sách đối sánh:} Quá trình tối ưu độc lập từng tuyến, chưa xét tương tác tải toàn mạng. \textit{NN-Candidate} dùng cùng các tập ứng viên theo vị trí nhưng ngân sách nhỏ hơn GA, nên đây là controlled heuristic baseline chứ chưa phải so sánh theo ngân sách bằng nhau.
+
+    \item \textbf{Độ ổn định của thuật toán tiến hóa:} Kết quả chính là trung bình 10 seed kèm độ lệch chuẩn và khoảng tin cậy 95\% được tính trên các giá trị trung bình cấp seed. Các khoảng này lượng hóa biến động do seed trong thiết kế thực nghiệm, không phải khoảng tin cậy được suy ra từ 919.366 tuyến độc lập. Các phân tích nhóm vẫn mang tính mô tả và chưa kiểm soát toàn bộ biến nhiễu.
 \end{itemize}
 
-Các hạn chế trên không phủ nhận giá trị của thực nghiệm, nhưng giới hạn phạm vi kết luận ở mức chứng minh khả năng áp dụng và mô tả trade-off trên bộ dữ liệu đã xử lý.
-
+Những góc nhìn thảo luận trên giúp xác định rõ ranh giới áp dụng của các kết quả thực nghiệm: các con số cải thiện cung cấp bằng chứng thực nghiệm về khả năng tạo đề xuất của phương pháp trên bộ dữ liệu đã qua xử lý, nhưng chưa chứng minh tính khả thi khi triển khai trong vận hành thực tế.
 
 \section{Kết chương}
 
-Chương này đã đánh giá các baseline và ba cấu hình GA trên mẫu 10\% và toàn bộ 919.366 tuyến hợp lệ. Nearest Neighbor cung cấp mức cải thiện nhỏ với chi phí rất thấp. Distance-only đạt kết quả khoảng cách cao nhất nhưng chỉ đóng vai trò ablation. Mô hình capacity-time $(50,50)$ đạt improvement trung bình 16,56\% và được chọn làm phương pháp chính vì phản ánh đồng thời hai chỉ báo vận hành.
+Chương này đã đánh giá ba baseline và ba cấu hình GA trên toàn bộ 919.366 tuyến; các cấu hình GA dùng cùng 10 seed. Distance-only đạt cải thiện cao nhất 17,0858\% nhưng tỷ lệ không vi phạm hai proxy thấp hơn. Mô hình $(25,75)$ đã được chọn làm phương pháp chính từ vòng xác nhận trên mẫu 10\%. Trên toàn bộ dữ liệu, mô hình đạt cải thiện 16,4685\%, tỷ lệ không vi phạm hai proxy 54,3087\% và fitness chung thấp nhất trong ba cấu hình cuối; kết quả này nhất quán với lựa chọn trước đó. Cấu hình $(50,100)$ đạt tỷ lệ không vi phạm hai proxy cao hơn nhưng đánh đổi thêm khoảng cách.
 
-Phân tích trade-off cho thấy mô hình chính hy sinh khoảng 0,54 điểm phần trăm improvement so với distance-only. Tăng trọng số thời gian tiếp tục giảm time penalty nhưng làm tăng tỷ lệ tuyến xấu đi. Phân tích nhóm và worst cases chỉ ra nhu cầu seed tuyến lịch sử, xây dựng acceptance rule, lọc candidate chặt hơn và kiểm tra feasibility sau tối ưu. Những kết quả này là cơ sở để tổng kết đóng góp, giới hạn và hướng phát triển trong Chương~\ref{chapter:Conclusion}.
+Đối chứng dùng cùng các tập ứng viên cho thấy GA chính tốt hơn \textit{NN-Candidate} về fitness trên 84,5484\% tuyến. Phân tích 10 seed xác nhận 100\% lời giải hợp lệ về cấu trúc và nhận diện 5.084 tuyến xấu hơn trong cả 10 seed cùng 45.968 tuyến biến động cao. Các kết quả này là cơ sở để tổng kết đóng góp, giới hạn và hướng phát triển trong Chương~\ref{chapter:Conclusion}.
