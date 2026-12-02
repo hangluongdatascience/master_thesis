@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Danh mục mã nguồn dùng khi bảo vệ luận văn tối ưu tuyến middle-mile.">
+  <title>Defense Code Guide · Middle-mile Route Optimization</title>
+  <style>
+    :root {
+      --text: #2f3a45;
+      --muted: #667586;
+      --line: #d8e0e8;
+      --blue-fill: #dceaf7;
+      --blue-stroke: #5689ad;
+      --green-fill: #e3f0e8;
+      --green-stroke: #5d9270;
+      --orange-fill: #f7e5d6;
+      --orange-stroke: #bd7f52;
+      --purple-fill: #ece5f6;
+      --purple-stroke: #8469aa;
+      --gray-fill: #f4f6f8;
+      --white: #ffffff;
+      --navy: #18324a;
+      --shadow: 0 18px 50px rgba(31, 61, 88, 0.10);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 8% 4%, rgba(220, 234, 247, 0.95), transparent 31rem),
+        radial-gradient(circle at 92% 16%, rgba(247, 229, 214, 0.72), transparent 28rem),
+        #f8fafc;
+      font-family: Helvetica, Arial, Aptos, "DejaVu Sans", sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    a { color: #245f8f; }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 3px solid rgba(86, 137, 173, 0.42);
+      outline-offset: 3px;
+    }
+
+    .shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .hero {
+      padding: 70px 0 42px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+      padding: 7px 12px;
+      border: 1px solid #b9d2e4;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      color: #315e7d;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+      color: var(--navy);
+      line-height: 1.18;
+    }
+
+    h1 {
+      max-width: 900px;
+      margin-bottom: 18px;
+      font-size: clamp(38px, 6vw, 68px);
+      letter-spacing: -0.045em;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+      font-size: clamp(27px, 4vw, 38px);
+      letter-spacing: -0.025em;
+    }
+
+    h3 { font-size: 23px; }
+
+    .lead {
+      max-width: 790px;
+      margin: 0 0 26px;
+      color: #536474;
+      font-size: 19px;
+    }
+
+    .meta-row,
+    .link-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .pill {
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.82);
+      color: #4c5b68;
+      font-size: 13px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 9px 14px;
+      border: 1px solid #7fa9c6;
+      border-radius: 12px;
+      background: var(--white);
+      color: #245f8f;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+    }
+
+    .button:hover {
+      transform: translateY(-1px);
+      background: #f4f9fd;
+      box-shadow: 0 8px 22px rgba(52, 102, 140, 0.12);
+    }
+
+    .button.primary {
+      border-color: var(--navy);
+      background: var(--navy);
+      color: var(--white);
+    }
+
+    .quick-nav {
+      position: sticky;
+      top: 12px;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 52px;
+      padding: 10px;
+      border: 1px solid rgba(206, 217, 226, 0.95);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.90);
+      box-shadow: 0 10px 28px rgba(31, 61, 88, 0.08);
+      backdrop-filter: blur(12px);
+    }
+
+    .quick-nav a {
+      padding: 7px 11px;
+      border-radius: 10px;
+      color: #465867;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .quick-nav a:hover { background: var(--gray-fill); }
+
+    section { margin-bottom: 64px; }
+
+    .cards {
+      display: grid;
+      gap: 24px;
+    }
+
+    .card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: start;
+      padding: 26px 28px 18px;
+    }
+
+    .number {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border-radius: 15px;
+      color: var(--navy);
+      font-size: 21px;
+      font-weight: 800;
+    }
+
+    .card:nth-child(1) .number { background: var(--blue-fill); }
+    .card:nth-child(2) .number { background: var(--green-fill); }
+    .card:nth-child(3) .number { background: var(--orange-fill); }
+
+    .slide-tag {
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .card h3 { margin-bottom: 7px; }
+
+    .question {
+      margin: 0;
+      color: #5a6b7a;
+    }
+
+    .card-body { padding: 0 28px 28px; }
+
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 6px 0 20px;
+    }
+
+    .fact {
+      padding: 13px 14px;
+      border: 1px solid #e0e6ec;
+      border-radius: 13px;
+      background: var(--gray-fill);
+    }
+
+    .fact small {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .fact code {
+      color: #30495c;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    pre {
+      overflow-x: auto;
+      margin: 20px 0;
+      padding: 20px;
+      border: 1px solid #253d52;
+      border-radius: 15px;
+      background: #132536;
+      color: #e7f0f7;
+      font: 13px/1.65 Consolas, "SFMono-Regular", Menlo, monospace;
+      tab-size: 4;
+    }
+
+    .talk-track {
+      margin: 20px 0 0;
+      padding: 16px 18px;
+      border-left: 4px solid var(--blue-stroke);
+      border-radius: 0 12px 12px 0;
+      background: var(--blue-fill);
+    }
+
+    .talk-track strong { color: #234d6b; }
+
+    .pointers {
+      display: grid;
+      gap: 8px;
+      margin: 18px 0;
+      padding-left: 22px;
+    }
+
+    .evidence-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .metric {
+      padding: 18px;
+      border: 1px solid #dbe4eb;
+      border-radius: 16px;
+      background: var(--white);
+    }
+
+    .metric b {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--navy);
+      font-size: 24px;
+    }
+
+    .metric span { color: var(--muted); font-size: 13px; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--white);
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 880px;
+    }
+
+    th, td {
+      padding: 15px 16px;
+      border-bottom: 1px solid #e2e7ec;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #eaf2f8;
+      color: var(--navy);
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    td:first-child { width: 30%; font-weight: 700; color: #33495a; }
+    td:nth-child(2) { width: 20%; }
+    td:nth-child(3) { width: 17%; }
+
+    td a {
+      font-weight: 700;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    .warnings {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .warning {
+      padding: 20px;
+      border: 1px solid #e7cab2;
+      border-radius: 16px;
+      background: var(--orange-fill);
+    }
+
+    .warning h3 { margin-bottom: 8px; font-size: 18px; }
+    .warning p { margin: 0; font-size: 14px; }
+
+    footer {
+      margin-top: 72px;
+      padding: 28px 0 45px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 850px) {
+      .facts,
+      .evidence-grid,
+      .warnings { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 620px) {
+      .hero { padding-top: 46px; }
+      .card-head { grid-template-columns: 1fr; }
+      .facts,
+      .evidence-grid,
+      .warnings { grid-template-columns: 1fr; }
+      .card-head,
+      .card-body { padding-left: 20px; padding-right: 20px; }
+      .quick-nav { position: static; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .quick-nav { display: none; }
+      .card, .table-wrap { box-shadow: none; break-inside: avoid; }
+      .button { border-color: #999; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="shell">
+      <p class="eyebrow">Master Thesis · Defense Code Map</p>
+      <h1>Ba đoạn code cần mở khi bảo vệ</h1>
+      <p class="lead">Bản đồ mã nguồn cho luận văn tối ưu tuyến middle-mile: từ tập ứng viên và biểu diễn tuyến, đến Genetic Algorithm, hàm đánh giá và kiểm chứng kết quả toàn bộ dữ liệu.</p>
+      <div class="meta-row">
+        <span class="pill">Branch: main</span>
+        <span class="pill">Audited commit: 7662c17f</span>
+        <span class="pill">Không chứa dữ liệu nhận diện doanh nghiệp</span>
+        <a class="button primary" href="https://github.com/hangluongdatascience/master_thesis" target="_blank" rel="noreferrer">Mở repository ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="quick-nav" aria-label="Điều hướng nhanh">
+      <a href="#main-code">3 đoạn code chính</a>
+      <a href="#evidence">Bằng chứng kết quả</a>
+      <a href="#backup">Câu hỏi backup</a>
+      <a href="#caveats">Điểm cần nói rõ</a>
+    </nav>
+
+    <section id="main-code">
+      <h2>Thứ tự trình bày đề xuất</h2>
+      <div class="cards">
+        <article class="card">
+          <div class="card-head">
+            <div class="number">1</div>
+            <div>
+              <p class="slide-tag">Slide 14 · Backup Slide 22</p>
+              <h3>Tập ứng viên và biểu diễn tuyến</h3>
+              <p class="question">Mỗi gene được chọn từ đâu, hai hub được cố định thế nào, và vì sao số vị trí cùng mẫu vùng được giữ nguyên?</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="facts">
+              <div class="fact"><small>File chính</small><code>src/utils/candidate_utils.py:28–45</code></div>
+              <div class="fact"><small>Hàm</small><code>build_position_candidate_map</code></div>
+              <div class="fact"><small>Điểm gọi</small><code>basic_ga_runner.py:60</code></div>
+            </div>
+            <pre><code>position_regions = get_position_region_sequence(route_nodes, region_lookup)
+
+candidate_map = []
+for region in position_regions:
+    candidates = [
+        node_id
+        for node_id in region_candidate_lookup.get(region, [])
+        if node_id not in exclude_nodes
+    ]
+    candidate_map.append(candidates)
+
+return candidate_map</code></pre>
+            <ul class="pointers">
+              <li><strong>Chỉ dòng 28:</strong> lấy đúng chuỗi vùng của các node trung gian.</li>
+              <li><strong>Chỉ dòng 37–43:</strong> tạo đúng một <em>C<sub>i</sub></em> cho mỗi vị trí.</li>
+              <li><strong>Dẫn sang caller dòng 64:</strong> loại hub đầu và hub cuối; <code>route_utils.py:16</code> ghép hai hub trở lại.</li>
+            </ul>
+            <div class="link-row">
+              <a class="button primary" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/utils/candidate_utils.py#L28-L45" target="_blank" rel="noreferrer">Mở đoạn chính ↗</a>
+              <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/core/basic_ga_runner.py#L58-L76" target="_blank" rel="noreferrer">Caller và fixed hubs</a>
+              <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/utils/route_utils.py#L1-L16" target="_blank" rel="noreferrer">Tách/ghép tuyến</a>
+              <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/models/basic_ga.py#L233-L248" target="_blank" rel="noreferrer">Một gene mỗi vị trí</a>
+            </div>
+            <p class="talk-track"><strong>Nói trong 15–20 giây:</strong> Mỗi vị trí trung gian kế thừa vùng của tuyến lịch sử và có một tập ứng viên cùng vùng, loại hai hub; chromosome lấy đúng một node từ mỗi tập rồi ghép lại hai hub nên số vị trí, mẫu vùng và đầu mút được bảo toàn.</p>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div class="number">2</div>
+            <div>
+              <p class="slide-tag">Slide 13 · Backup Slide 11</p>
+              <h3>GA, repair và hàm đánh giá</h3>
+              <p class="question">Replace/swap liên hệ với repair theo <em>C<sub>i</sub></em> thế nào và nghiệm được chấm bằng hàm fitness ở đâu?</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="facts">
+              <div class="fact"><small>File chính</small><code>src/models/basic_ga.py:153–165</code></div>
+              <div class="fact"><small>Hàm</small><code>GeneticAlgorithm.run</code></div>
+              <div class="fact"><small>Điểm gọi</small><code>basic_ga_runner.py:73</code></div>
+            </div>
+            <pre><code>if self._rng.random() &lt; self.crossover_rate:
+    child1, child2 = self._crossover(parent1, parent2)
+else:
+    child1, child2 = parent1.copy(), parent2.copy()
+
+if self._rng.random() &lt; self.mutation_rate:
+    child1 = self._mutate(child1, position_candidate_map)
+
+if self._rng.random() &lt; self.mutation_rate:
+    child2 = self._mutate(child2, position_candidate_map)
+
+child1 = self._repair(child1, position_candidate_map)
+child2 = self._repair(child2, position_candidate_map)</code></pre>
+            <ul class="pointers">
+              <li><strong>Mutation dòng 275–283:</strong> chọn ngẫu nhiên <code>replace</code> hoặc <code>swap</code>.</li>
+              <li><strong>Repair dòng 295–297:</strong> sửa gene ngoài <em>C<sub>i</sub></em> hoặc đã dùng; khi hết ứng viên chưa dùng, quay lại toàn bộ <em>C<sub>i</sub></em>.</li>
+              <li><strong>Fitness dòng 198–210:</strong> <em>F = D + λ<sub>C</sub>P<sub>C</sub> + λ<sub>T</sub>P<sub>T</sub></em>.</li>
+            </ul>
+            <div class="link-row">
+              <a class="button primary" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/models/basic_ga.py#L153-L165" target="_blank" rel="noreferrer">Mở vòng sinh thế hệ ↗</a>
+              <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/models/basic_ga.py#L269-L301" target="_blank" rel="noreferrer">Mutation và repair</a>
+              <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/models/basic_ga.py#L190-L210" target="_blank" rel="noreferrer">Hàm fitness</a>
+              <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/models/basic_ga.py#L303-L366" target="_blank" rel="noreferrer">Hai penalty và fallback</a>
+            </div>
+            <p class="talk-track"><strong>Nói trong 15–20 giây:</strong> Sau crossover, mutation có thể thay node hoặc hoán đổi vị trí nên cá thể có thể tạm thời sai tập ứng viên; repair đưa gene trở lại tập hợp lệ rồi thuật toán xếp hạng bằng tổng khoảng cách và hai penalty.</p>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div class="number">3</div>
+            <div>
+              <p class="slide-tag">Slide 27–30</p>
+              <h3>Từ mẫu 10% đến kết quả toàn bộ</h3>
+              <p class="question">Làm thế nào chứng minh kết quả được tổng hợp từ đúng seed, đủ số tuyến và không lấy nhầm lần chạy dở?</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="facts">
+              <div class="fact"><small>File chính</small><code>experiments/analyze_ga_multiseed_full.py:77–92</code></div>
+              <div class="fact"><small>Hàm</small><code>completed_runs</code></div>
+              <div class="fact"><small>Điểm gọi</small><code>main:374</code></div>
+            </div>
+            <pre><code>def completed_runs() -&gt; list[tuple[int, Path, Path]]:
+    runs = []
+    for seed in EXPECTED_SEEDS:
+        run_dir = INPUT_DIR / f"seed_{seed:03d}"
+        marker_path = run_dir / "complete.json"
+        if not marker_path.exists():
+            raise FileNotFoundError(f"Missing completion marker for seed {seed}")
+        marker = json.loads(marker_path.read_text(encoding="utf-8"))
+        if marker.get("seed") != seed or marker.get("num_result_rows") != EXPECTED_ROUTES:
+            raise ValueError(f"Invalid completion marker for seed {seed}: {marker}")
+        result_paths = list(run_dir.glob("*_results.csv"))
+        summary_paths = list(run_dir.glob("*_summary.csv"))
+        if len(result_paths) != 1 or len(summary_paths) != 1:
+            raise ValueError(f"Expected one result and summary for seed {seed}")
+        runs.append((seed, result_paths[0], summary_paths[0]))
+    return runs</code></pre>
+            <ul class="pointers">
+              <li><strong>Dòng 82–86:</strong> thiếu marker, sai seed hoặc khác 919.366 dòng thì dừng.</li>
+              <li><strong>Dòng 87–90:</strong> mỗi seed phải có đúng một result và một summary.</li>
+              <li><strong>Dòng 100–105:</strong> kiểm tra thứ tự seed, quy mô và số tuyến thất bại.</li>
+            </ul>
+            <div class="link-row">
+              <a class="button primary" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/experiments/analyze_ga_multiseed_full.py#L77-L105" target="_blank" rel="noreferrer">Mở lớp kiểm chứng ↗</a>
+              <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/experiments/run_ga_lambda_local_tuning.py#L32-L40" target="_blank" rel="noreferrer">Cấu hình mẫu 10%</a>
+              <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/experiments/run_ga_lambda_local_tuning.py#L70-L84" target="_blank" rel="noreferrer">Cố định row ID</a>
+              <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/experiments/run_ga_lambda_confirmation.py#L27-L40" target="_blank" rel="noreferrer">Xác nhận (25,75)</a>
+              <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/utils/solution_feasibility.py#L44-L112" target="_blank" rel="noreferrer">Validator độc lập</a>
+            </div>
+            <p class="talk-track"><strong>Nói trong 15–20 giây:</strong> Tập 10% được cố định bằng row ID, cấu hình 25–75 được xác nhận sâu, còn kết quả toàn bộ chỉ được tổng hợp khi từng seed có completion marker, đủ 919.366 dòng và vượt qua các kiểm tra cấu trúc cùng số học.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="evidence">
+      <h2>Bằng chứng kết quả cuối</h2>
+      <p>Artifact kết quả nằm trong <code>data/processed</code> ở máy chạy và không được đưa lên GitHub do quy tắc ignore. Các giá trị dưới đây là số đã đối chiếu từ manifest phân tích cuối.</p>
+      <div class="evidence-grid">
+        <div class="metric"><b>91.937</b><span>tuyến trong mẫu 10% cố định</span></div>
+        <div class="metric"><b>10</b><span>seed báo cáo cuối: 42–51</span></div>
+        <div class="metric"><b>919.366</b><span>tuyến hợp lệ trên mỗi seed</span></div>
+        <div class="metric"><b>9.193.660</b><span>lượt tuyến–seed được phân tích</span></div>
+      </div>
+      <div class="link-row" style="margin-top: 18px;">
+        <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/experiments/run_ga_multiseed_full.py#L30-L65" target="_blank" rel="noreferrer">Seed và cấu hình full</a>
+        <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/experiments/analyze_ga_multiseed_full.py#L138-L179" target="_blank" rel="noreferrer">Khớp row_id qua seed</a>
+        <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/experiments/analyze_ga_multiseed_full.py#L268-L343" target="_blank" rel="noreferrer">Ổn định cấp tuyến</a>
+        <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/experiments/analyze_ga_failure_cases.py#L52-L128" target="_blank" rel="noreferrer">Tìm 5.084 tuyến xấu hơn</a>
+      </div>
+    </section>
+
+    <section id="backup">
+      <h2>Đường dẫn backup theo câu hỏi hội đồng</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Câu hỏi</th>
+              <th>File · dòng</th>
+              <th>Hàm</th>
+              <th>Điều cần chỉ ra</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Historical và NN-Historical khác nhau ở đâu?</td>
+              <td><a href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/core/baseline_runner.py#L58-L116" target="_blank" rel="noreferrer">baseline_runner.py:58–116</a></td>
+              <td><code>nearest_neighbor_route</code><br><code>evaluate_baseline</code></td>
+              <td>Historical sao chép tuyến; NN-Historical chỉ hoán vị node trung gian hiện hữu và giữ hai hub.</td>
+            </tr>
+            <tr>
+              <td>NN-Candidate dùng cùng <em>C<sub>i</sub></em> với GA ở đâu?</td>
+              <td><a href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/core/candidate_greedy_runner.py#L60-L122" target="_blank" rel="noreferrer">candidate_greedy_runner.py:60–122</a></td>
+              <td><code>evaluate_candidate_nearest_neighbor</code></td>
+              <td>Gọi đúng <code>build_position_candidate_map</code>, cùng loại hai hub và dùng cùng evaluator.</td>
+            </tr>
+            <tr>
+              <td>Capacity proxy được tính ở đâu?</td>
+              <td><a href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/utils/operational_penalty.py#L28-L107" target="_blank" rel="noreferrer">operational_penalty.py:28–107</a></td>
+              <td><code>estimate_operational_lookups</code></td>
+              <td>P95 × 1,10 theo node; waiting và edge time dùng trung bình quan sát.</td>
+            </tr>
+            <tr>
+              <td>Fallback thời gian nằm ở đâu?</td>
+              <td><a href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/models/basic_ga.py#L323-L366" target="_blank" rel="noreferrer">basic_ga.py:323–366</a></td>
+              <td><code>_route_time_sec</code><br><code>_time_penalty</code></td>
+              <td>Thiếu edge time dùng Haversine × giây/khoảng cách; thiếu hoặc ngưỡng không dương thì penalty bằng 0.</td>
+            </tr>
+            <tr>
+              <td>Lookup dùng dữ liệu trước hay sau lọc?</td>
+              <td><a href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/experiments/run_ga_multiseed_full.py#L137-L147" target="_blank" rel="noreferrer">run_ga_multiseed_full.py:137–147</a></td>
+              <td><code>main</code></td>
+              <td>Tối ưu trên <code>valid_route_df</code>, nhưng operational lookup được ước lượng từ toàn bộ <code>route_df</code> trước lọc.</td>
+            </tr>
+            <tr>
+              <td>Seed cấp tuyến được tạo thế nào?</td>
+              <td><a href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/core/basic_ga_runner.py#L21-L24" target="_blank" rel="noreferrer">basic_ga_runner.py:21–24</a></td>
+              <td><code>derive_route_seed</code></td>
+              <td>BLAKE2s của <code>experiment_seed:row_id</code>, độc lập cách chia worker và batch.</td>
+            </tr>
+            <tr>
+              <td>Mean cải thiện từng tuyến khác giảm tổng khoảng cách thế nào?</td>
+              <td><a href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/analysis/full_eda.py#L435-L455" target="_blank" rel="noreferrer">full_eda.py:435–455</a></td>
+              <td>EDA · NN gap</td>
+              <td>Một chỉ số là trung bình tỷ lệ riêng; chỉ số còn lại là tổng phần giảm chia tổng khoảng cách lịch sử.</td>
+            </tr>
+            <tr>
+              <td>Khoảng cách lịch sử bằng 0 xử lý ra sao?</td>
+              <td><a href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/core/basic_ga_runner.py#L105-L118" target="_blank" rel="noreferrer">basic_ga_runner.py:105–118</a></td>
+              <td><code>evaluate_ga</code></td>
+              <td>Vẫn tính cải thiện tuyệt đối nhưng để phần trăm là <code>None</code>; final analysis loại khỏi mean phần trăm.</td>
+            </tr>
+            <tr>
+              <td>Validator kiểm tra những gì?</td>
+              <td><a href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/src/utils/solution_feasibility.py#L44-L128" target="_blank" rel="noreferrer">solution_feasibility.py:44–128</a></td>
+              <td><code>check_solution_feasibility</code></td>
+              <td>Hub, chiều dài, membership, node lạ/trùng, số hữu hạn, distance và fitness tính lại, cùng hai proxy penalty.</td>
+            </tr>
+            <tr>
+              <td>5.084 tuyến dài hơn trong cả 10 seed nằm ở đâu?</td>
+              <td><a href="https://github.com/hangluongdatascience/master_thesis/blob/7662c17fe473fbb009b207b65adca1a42ab56c8f/experiments/analyze_ga_failure_cases.py#L52-L128" target="_blank" rel="noreferrer">analyze_ga_failure_cases.py:52–128</a></td>
+              <td><code>main</code></td>
+              <td><code>worse_seed_count == 10</code>, sau đó xuất riêng nhóm persistent worse và ghi số lượng vào manifest.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="caveats">
+      <h2>Ba điểm phải nói rõ</h2>
+      <div class="warnings">
+        <article class="warning">
+          <h3>10 seed báo cáo, 20 seed mặc định</h3>
+          <p>Script khai báo trước seed 42–61 nhưng phân tích chính và đối chứng HGS dùng seed 42–51. Các seed còn lại của GA chính là lượt chạy mở rộng, không nằm trong bảng kết quả cuối.</p>
+        </article>
+        <article class="warning">
+          <h3>Không dùng root manifest một mình</h3>
+          <p><code>run_manifest.json</code> có thể bị ghi lại theo lần gọi gần nhất. Khi bảo vệ, dùng analysis manifest riêng của variant cùng các completion marker.</p>
+        </article>
+        <article class="warning">
+          <h3>Validator không xác minh đường bộ</h3>
+          <p>Validator kiểm tra cấu trúc, lookup và số học Haversine; không kiểm tra road connectivity, lane thực tế, SLA hoặc capacity vật lý.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell">
+      Defense Code Guide · Middle-mile Route Optimization · Các liên kết mã nguồn được ghim theo commit <code>7662c17fe473fbb009b207b65adca1a42ab56c8f</code> để giữ ổn định số dòng.
+    </div>
+  </footer>
+</body>
+</html>
