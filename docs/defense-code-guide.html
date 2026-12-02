@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Danh mục mã nguồn dùng khi bảo vệ luận văn tối ưu tuyến middle-mile.">
   <title>Defense Code Guide · Middle-mile Route Optimization</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&amp;family=Noto+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
   <style>
     :root {
       --text: #2f3a45;
@@ -36,12 +39,18 @@
         radial-gradient(circle at 8% 4%, rgba(220, 234, 247, 0.95), transparent 31rem),
         radial-gradient(circle at 92% 16%, rgba(247, 229, 214, 0.72), transparent 28rem),
         #f8fafc;
-      font-family: Helvetica, Arial, Aptos, "DejaVu Sans", sans-serif;
+      font-family: "Be Vietnam Pro", "Segoe UI", Tahoma, Arial, "DejaVu Sans", sans-serif;
       font-size: 16px;
       line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
     }
 
     a { color: #245f8f; }
+
+    code {
+      font-family: "Noto Sans Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+    }
 
     a:focus-visible,
     button:focus-visible {
@@ -437,7 +446,7 @@
       border-radius: 15px;
       background: #132536;
       color: #e7f0f7;
-      font: 13px/1.65 Consolas, "SFMono-Regular", Menlo, monospace;
+      font: 13px/1.65 "Noto Sans Mono", Consolas, "SFMono-Regular", Menlo, monospace;
       tab-size: 4;
     }
 
