@@ -177,6 +177,176 @@
 
     section { margin-bottom: 64px; }
 
+    .flow-strip {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      overflow-x: auto;
+      margin: 0 0 26px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: var(--shadow);
+    }
+
+    .flow-step {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--blue-fill);
+      color: #315d7b;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .flow-step:nth-of-type(4n + 2) { background: var(--green-fill); color: #3f6c50; }
+    .flow-step:nth-of-type(4n + 3) { background: var(--orange-fill); color: #865c3e; }
+    .flow-step:nth-of-type(4n + 4) { background: var(--purple-fill); color: #665186; }
+
+    .flow-arrow {
+      flex: 0 0 auto;
+      color: #8b99a5;
+      font-weight: 800;
+    }
+
+    .pipeline {
+      position: relative;
+      display: grid;
+      gap: 22px;
+      margin-top: 24px;
+    }
+
+    .stage {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: var(--shadow);
+    }
+
+    .stage::before {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 6px;
+      background: var(--blue-stroke);
+      content: "";
+    }
+
+    .stage:nth-child(4n + 2)::before { background: var(--green-stroke); }
+    .stage:nth-child(4n + 3)::before { background: var(--orange-stroke); }
+    .stage:nth-child(4n + 4)::before { background: var(--purple-stroke); }
+
+    .stage-head {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 25px 27px 16px 31px;
+    }
+
+    .stage-title {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .stage-index {
+      display: grid;
+      flex: 0 0 auto;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--gray-fill);
+      color: var(--navy);
+      font-weight: 900;
+    }
+
+    .stage h3 { margin-bottom: 5px; }
+    .stage-subtitle { margin: 0; color: var(--muted); }
+
+    .status {
+      flex: 0 0 auto;
+      padding: 7px 11px;
+      border: 1px solid #9cc5aa;
+      border-radius: 999px;
+      background: var(--green-fill);
+      color: #3d704f;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding: 0 27px 27px 31px;
+    }
+
+    .answer-block {
+      min-width: 0;
+      padding: 17px;
+      border: 1px solid #e0e6ec;
+      border-radius: 15px;
+      background: #fbfcfd;
+    }
+
+    .answer-label {
+      display: block;
+      margin-bottom: 7px;
+      color: #687887;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .answer-block p { margin: 0; }
+    .answer-block .link-row { margin-top: 13px; }
+
+    .result-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .result-chip {
+      padding: 7px 9px;
+      border: 1px solid #cad7e1;
+      border-radius: 10px;
+      background: var(--white);
+      color: #385064;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .mini-table {
+      width: 100%;
+      min-width: 0;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    .mini-table th,
+    .mini-table td {
+      padding: 8px 9px;
+      border-bottom: 1px solid #e2e7ec;
+    }
+
+    .mini-table th { background: #edf3f7; }
+
+    .source-note {
+      margin: 10px 0 0 !important;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
     .cards {
       display: grid;
       gap: 24px;
@@ -387,7 +557,9 @@
       .card-head { grid-template-columns: 1fr; }
       .facts,
       .evidence-grid,
-      .warnings { grid-template-columns: 1fr; }
+      .warnings,
+      .stage-grid { grid-template-columns: 1fr; }
+      .stage-head { flex-direction: column; }
       .card-head,
       .card-body { padding-left: 20px; padding-right: 20px; }
       .quick-nav { position: static; }
@@ -405,11 +577,11 @@
   <header class="hero">
     <div class="shell">
       <p class="eyebrow">Master Thesis · Defense Code Map</p>
-      <h1>Ba đoạn code cần mở khi bảo vệ</h1>
-      <p class="lead">Bản đồ mã nguồn cho luận văn tối ưu tuyến middle-mile: từ tập ứng viên và biểu diễn tuyến, đến Genetic Algorithm, hàm đánh giá và kiểm chứng kết quả toàn bộ dữ liệu.</p>
+      <h1>Từ dữ liệu đến HGS: luận văn được code và kiểm chứng ra sao?</h1>
+      <p class="lead">Bản đồ phát triển theo đúng logic luận văn tối ưu tuyến middle-mile. Mỗi chặng trả lời bốn câu hỏi: làm gì, code ở đâu, đã chạy chưa và kết quả thu được là gì.</p>
       <div class="meta-row">
         <span class="pill">Branch: main</span>
-        <span class="pill">Audited commit: 7662c17f</span>
+        <span class="pill">GA audit base: 7662c17f</span>
         <span class="pill">Không chứa dữ liệu nhận diện doanh nghiệp</span>
         <a class="button primary" href="https://github.com/hangluongdatascience/master_thesis" target="_blank" rel="noreferrer">Mở repository ↗</a>
       </div>
@@ -418,14 +590,335 @@
 
   <main class="shell">
     <nav class="quick-nav" aria-label="Điều hướng nhanh">
-      <a href="#main-code">3 đoạn code chính</a>
+      <a href="#development-flow">Luồng phát triển</a>
+      <a href="#main-code">3 đoạn mở sâu</a>
       <a href="#evidence">Bằng chứng kết quả</a>
       <a href="#backup">Câu hỏi backup</a>
       <a href="#caveats">Điểm cần nói rõ</a>
     </nav>
 
+    <section id="development-flow">
+      <h2>Luồng phát triển và bằng chứng thực nghiệm</h2>
+      <p class="lead">Đọc từ trên xuống dưới để trả lời tuần tự: dữ liệu có gì, baseline ra sao, GA được hiệu chỉnh thế nào, kết quả full-data được kiểm tra ra sao và HGS bổ sung giá trị gì.</p>
+
+      <div class="flow-strip" aria-label="Luồng phát triển luận văn">
+        <span class="flow-step">1 · Data &amp; EDA</span><span class="flow-arrow">→</span>
+        <span class="flow-step">2 · Baseline</span><span class="flow-arrow">→</span>
+        <span class="flow-step">3 · Tuning 10%</span><span class="flow-arrow">→</span>
+        <span class="flow-step">4 · Confirmation</span><span class="flow-arrow">→</span>
+        <span class="flow-step">5 · Full GA</span><span class="flow-arrow">→</span>
+        <span class="flow-step">6 · Validation</span><span class="flow-arrow">→</span>
+        <span class="flow-step">7 · HGS</span>
+      </div>
+
+      <div class="pipeline">
+        <article class="stage">
+          <div class="stage-head">
+            <div class="stage-title">
+              <div class="stage-index">01</div>
+              <div>
+                <h3>Dữ liệu và EDA theo câu hỏi nghiên cứu</h3>
+                <p class="stage-subtitle">Hiểu cấu trúc tuyến, chất lượng dữ liệu, missingness, proxy vận hành và dư địa cải thiện ban đầu.</p>
+              </div>
+            </div>
+            <span class="status">Đã chạy</span>
+          </div>
+          <div class="stage-grid">
+            <div class="answer-block">
+              <span class="answer-label">Logic đó code ra sao?</span>
+              <p>Parse tuyến, gắn chiều dài/phạm vi vùng, kiểm tra hợp lệ và tổ chức EDA thành các câu hỏi. NN-Historical đã chạy được ghép theo <code>row_id</code>, không chạy lại trong EDA.</p>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Code ở đâu?</span>
+              <div class="link-row">
+                <a class="button primary" href="https://github.com/hangluongdatascience/master_thesis/blob/main/notebooks/full_eda_report.ipynb" target="_blank" rel="noreferrer">Notebook có output ↗</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/src/analysis/full_eda.py" target="_blank" rel="noreferrer">Logic EDA</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/run_full_eda.py" target="_blank" rel="noreferrer">Runner</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/src/utils/route_filter.py" target="_blank" rel="noreferrer">Lọc tuyến</a>
+              </div>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Chạy thử chưa?</span>
+              <p><strong>Đã chạy toàn bộ.</strong> Notebook lưu sẵn output và hình; pipeline EDA đọc kết quả NN đã có rồi kiểm tra ghép một–một với tập tuyến hợp lệ.</p>
+              <p class="source-note">Phạm vi EDA chính: toàn bộ 920.523 bản ghi đầu vào.</p>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Kết quả ra sao?</span>
+              <div class="result-line">
+                <span class="result-chip">920.523 bản ghi</span>
+                <span class="result-chip">919.366 tuyến hợp lệ</span>
+                <span class="result-chip">99,87% hợp lệ</span>
+                <span class="result-chip">1.157 tuyến &lt; 2 node</span>
+              </div>
+              <p class="source-note">Missing time chủ yếu mang tính cấu trúc theo độ dài tuyến; lookup capacity/time chỉ là proxy lịch sử.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage">
+          <div class="stage-head">
+            <div class="stage-title">
+              <div class="stage-index">02</div>
+              <div>
+                <h3>Historical, NN-Historical và NN-Candidate</h3>
+                <p class="stage-subtitle">Thiết lập mốc tham chiếu từ không tìm kiếm, hoán vị node lịch sử đến tìm tham lam trong cùng tập ứng viên với GA.</p>
+              </div>
+            </div>
+            <span class="status">Đã chạy</span>
+          </div>
+          <div class="stage-grid">
+            <div class="answer-block">
+              <span class="answer-label">Logic đó code ra sao?</span>
+              <p>Historical giữ nguyên tuyến. NN-Historical giữ hai hub và chỉ sắp xếp lại node trung gian hiện hữu. NN-Candidate chọn node gần nhất từ <em>C<sub>i</sub></em> của từng vị trí rồi chấm bằng cùng objective <code>(25,75)</code>.</p>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Code ở đâu?</span>
+              <div class="link-row">
+                <a class="button primary" href="https://github.com/hangluongdatascience/master_thesis/blob/main/src/core/baseline_runner.py#L58-L116" target="_blank" rel="noreferrer">Historical &amp; NN ↗</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/run_nearest_neighbor.py" target="_blank" rel="noreferrer">Chạy NN-Historical</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/src/core/candidate_greedy_runner.py#L16-L141" target="_blank" rel="noreferrer">NN-Candidate</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/run_candidate_greedy_full.py" target="_blank" rel="noreferrer">Full runner</a>
+              </div>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Chạy thử chưa?</span>
+              <p><strong>Đã chạy full-data.</strong> NN-Candidate hoàn thành 919.366/919.366 tuyến, không có bản ghi thất bại và có validator cấu trúc riêng.</p>
+              <p class="source-note">Historical/NN-Historical ban đầu chạy trên bảng đầy đủ; bảng luận văn ghép lại common valid subset.</p>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Kết quả ra sao?</span>
+              <table class="mini-table">
+                <thead><tr><th>Phương pháp</th><th>Impr.</th><th>Improved</th></tr></thead>
+                <tbody>
+                  <tr><td>Historical</td><td>0,00%</td><td>0,00%</td></tr>
+                  <tr><td>NN-Historical</td><td>0,124%</td><td>15,92%</td></tr>
+                  <tr><td>NN-Candidate</td><td>11,1103%</td><td>73,81%</td></tr>
+                </tbody>
+              </table>
+              <p class="source-note">NN-Candidate đạt 34,58% không vi phạm hai proxy; đây là baseline cùng candidate space, không cùng ngân sách tìm kiếm với GA.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage">
+          <div class="stage-head">
+            <div class="stage-title">
+              <div class="stage-index">03</div>
+              <div>
+                <h3>Ablation và tuning trên mẫu 10%</h3>
+                <p class="stage-subtitle">Kiểm tra pipeline, khảo sát penalty và thu hẹp vùng hệ số trước khi tăng ngân sách tìm kiếm.</p>
+              </div>
+            </div>
+            <span class="status">Đã chạy</span>
+          </div>
+          <div class="stage-grid">
+            <div class="answer-block">
+              <span class="answer-label">Logic đó code ra sao?</span>
+              <p>Lấy một mẫu cố định bằng <code>random_state=42</code>, lưu danh sách <code>row_id</code> để mọi cấu hình dùng cùng tuyến. Chạy ablation, lưới thô <code>{50,100,200}²</code>, rồi lưới cục bộ <code>{25,50,75}²</code> cùng các điểm biên.</p>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Code ở đâu?</span>
+              <div class="link-row">
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/run_ga_variants_10pct.py" target="_blank" rel="noreferrer">Quick ablation</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/run_ga_lambda_tuning_10pct.py#L21-L33" target="_blank" rel="noreferrer">Lưới thô</a>
+                <a class="button primary" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/run_ga_lambda_local_tuning.py#L32-L84" target="_blank" rel="noreferrer">Lưới cục bộ &amp; sample ↗</a>
+              </div>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Chạy thử chưa?</span>
+              <p><strong>Đã chạy.</strong> Mẫu có 91.937 tuyến. Lưới thô chạy 9 cấu hình; vòng cục bộ chạy 12 cặp trên ba seed 42–44, tương ứng 36 lượt cấu hình–seed.</p>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Kết quả ra sao?</span>
+              <p>Distance-only đạt cải thiện cao nhất nhưng proxy feasibility thấp hơn. Tăng λ làm penalty giảm và khoảng cách tăng. Vùng hệ số thấp 25–75 cho trade-off tốt hơn lưới 50–200 nên được đưa sang confirmation.</p>
+              <div class="result-line">
+                <span class="result-chip">Mẫu cố định: 91.937</span>
+                <span class="result-chip">9 coarse configs</span>
+                <span class="result-chip">12 local pairs × 3 seeds</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage">
+          <div class="stage-head">
+            <div class="stage-title">
+              <div class="stage-index">04</div>
+              <div>
+                <h3>Xác nhận sâu và chọn cấu hình (25,75)</h3>
+                <p class="stage-subtitle">Tăng population/generations và đánh giá trade-off ổn định hơn trên cùng mẫu 10%.</p>
+              </div>
+            </div>
+            <span class="status">Đã chạy</span>
+          </div>
+          <div class="stage-grid">
+            <div class="answer-block">
+              <span class="answer-label">Logic đó code ra sao?</span>
+              <p>Dùng lại danh sách row ID của vòng trước; chạy bốn cặp <code>(25,50)</code>, <code>(50,50)</code>, <code>(25,75)</code>, <code>(75,75)</code> với population 50, generations 50 và năm seed 42–46.</p>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Code ở đâu?</span>
+              <div class="link-row">
+                <a class="button primary" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/run_ga_lambda_confirmation.py#L27-L40" target="_blank" rel="noreferrer">Cấu hình confirmation ↗</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/run_ga_lambda_confirmation.py#L93-L151" target="_blank" rel="noreferrer">Luồng chạy</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/analyze_ga_lambda_confirmation.py#L70-L114" target="_blank" rel="noreferrer">Pareto &amp; knee</a>
+              </div>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Chạy thử chưa?</span>
+              <p><strong>Đã chạy đủ 20 lượt.</strong> Bốn cấu hình × năm seed, mỗi lượt dùng cùng 91.937 tuyến và ngân sách gần với full experiment.</p>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Kết quả ra sao?</span>
+              <table class="mini-table">
+                <thead><tr><th>λC, λT</th><th>Impr.</th><th>Op. feasible</th></tr></thead>
+                <tbody>
+                  <tr><td>25, 50</td><td>16,5096%</td><td>52,20%</td></tr>
+                  <tr><td>50, 50</td><td>16,4647%</td><td>52,26%</td></tr>
+                  <tr><td><strong>25, 75</strong></td><td><strong>16,3846%</strong></td><td><strong>54,39%</strong></td></tr>
+                  <tr><td>75, 75</td><td>16,3136%</td><td>54,46%</td></tr>
+                </tbody>
+              </table>
+              <p class="source-note">(25,75) được chọn như điểm cân bằng thiết kế, không được khẳng định là tối ưu phổ quát.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage">
+          <div class="stage-head">
+            <div class="stage-title">
+              <div class="stage-index">05</div>
+              <div>
+                <h3>Full run Genetic Algorithm</h3>
+                <p class="stage-subtitle">Chạy ablation, mô hình chính và sensitivity trên toàn bộ tuyến hợp lệ với cùng seed báo cáo.</p>
+              </div>
+            </div>
+            <span class="status">Đã chạy full</span>
+          </div>
+          <div class="stage-grid">
+            <div class="answer-block">
+              <span class="answer-label">Logic đó code ra sao?</span>
+              <p>Runner chia dữ liệu thành batch, tạo route seed ổn định từ <code>experiment_seed:row_id</code>, xây <em>C<sub>i</sub></em>, chạy GA, lưu kết quả từng tuyến và completion marker theo variant/seed.</p>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Code ở đâu?</span>
+              <div class="link-row">
+                <a class="button primary" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/run_ga_multiseed_full.py#L30-L173" target="_blank" rel="noreferrer">Orchestrator full ↗</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/run_ga_full.py#L53-L95" target="_blank" rel="noreferrer">Parallel batches</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/src/core/basic_ga_runner.py#L21-L101" target="_blank" rel="noreferrer">Pipeline từng tuyến</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/src/models/basic_ga.py#L74-L210" target="_blank" rel="noreferrer">GA &amp; objective</a>
+              </div>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Chạy thử chưa?</span>
+              <p><strong>Đã chạy toàn bộ.</strong> Bảng báo cáo dùng cùng 10 seed 42–51 cho ba cấu hình cuối, mỗi seed có 919.366 tuyến; tổng cộng 27.580.980 lượt tuyến–seed cho ba biến thể GA.</p>
+              <p class="source-note">GA chính còn có artifact seed 52–61 từ lượt chạy mở rộng, nhưng không dùng trong bảng so sánh 10 seed.</p>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Kết quả ra sao?</span>
+              <table class="mini-table">
+                <thead><tr><th>GA</th><th>Impr.</th><th>Op. feasible</th><th>Fitness chung</th></tr></thead>
+                <tbody>
+                  <tr><td>Distance-only</td><td>17,0858%</td><td>39,84%</td><td>544,5540</td></tr>
+                  <tr><td><strong>(25,75)</strong></td><td><strong>16,4685%</strong></td><td><strong>54,31%</strong></td><td><strong>513,9167</strong></td></tr>
+                  <tr><td>(50,100)</td><td>16,3100%</td><td>56,01%</td><td>514,1236</td></tr>
+                </tbody>
+              </table>
+              <p class="source-note">Mô hình chính hy sinh 0,6174 điểm % cải thiện so với distance-only để tăng 14,4716 điểm % không vi phạm hai proxy.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage">
+          <div class="stage-head">
+            <div class="stage-title">
+              <div class="stage-index">06</div>
+              <div>
+                <h3>Validator độc lập và phân tích độ ổn định</h3>
+                <p class="stage-subtitle">Không chỉ tin summary: tính lại cấu trúc, distance, fitness và đối chiếu đủ artifact theo seed.</p>
+              </div>
+            </div>
+            <span class="status">Đã kiểm chứng</span>
+          </div>
+          <div class="stage-grid">
+            <div class="answer-block">
+              <span class="answer-label">Logic đó code ra sao?</span>
+              <p>Validator kiểm tra hub, chiều dài, membership theo <em>C<sub>i</sub></em>, node trùng/lạ, metric hữu hạn rồi tính lại distance và fitness. Analyzer chỉ đọc seed có marker hợp lệ, đúng 919.366 dòng và đúng thứ tự <code>row_id</code>.</p>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Code ở đâu?</span>
+              <div class="link-row">
+                <a class="button primary" href="https://github.com/hangluongdatascience/master_thesis/blob/main/src/utils/solution_feasibility.py#L22-L128" target="_blank" rel="noreferrer">Validator ↗</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/analyze_ga_multiseed_full.py#L77-L179" target="_blank" rel="noreferrer">Kiểm marker &amp; row_id</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/analyze_ga_multiseed_full.py#L218-L343" target="_blank" rel="noreferrer">Ổn định cấp tuyến</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/analyze_ga_failure_cases.py#L52-L128" target="_blank" rel="noreferrer">Failure cases</a>
+              </div>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Chạy thử chưa?</span>
+              <p><strong>Đã chạy trên output full.</strong> Analyzer đọc 10 seed × 919.366 tuyến của mô hình chính và từ chối tổng hợp nếu thiếu marker, sai số dòng, có route thất bại hoặc lệch thứ tự row ID.</p>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Kết quả ra sao?</span>
+              <div class="result-line">
+                <span class="result-chip">9.193.660 lượt tuyến–seed</span>
+                <span class="result-chip">100% hợp lệ cấu trúc</span>
+                <span class="result-chip">5.084 xấu hơn cả 10 seed</span>
+                <span class="result-chip">45.968 biến động cao</span>
+              </div>
+              <p class="source-note">Validator xác nhận cấu trúc và số học trong formulation; không xác nhận road connectivity, SLA hay capacity vật lý.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="stage">
+          <div class="stage-head">
+            <div class="stage-title">
+              <div class="stage-index">07</div>
+              <div>
+                <h3>HGS thích nghi và so sánh ghép cặp với GA</h3>
+                <p class="stage-subtitle">Giữ cùng representation/objective, bổ sung local search, diversity và adaptive search penalty.</p>
+              </div>
+            </div>
+            <span class="status">Đã chạy full</span>
+          </div>
+          <div class="stage-grid">
+            <div class="answer-block">
+              <span class="answer-label">Logic đó code ra sao?</span>
+              <p>HGS tái sử dụng <em>C<sub>i</sub></em>, fixed hubs và objective cuối <code>(25,75)</code>. Penalty thích nghi chỉ hướng dẫn tìm kiếm; incumbent cuối vẫn được xếp hạng bằng cùng fitness cố định như GA.</p>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Code ở đâu?</span>
+              <div class="link-row">
+                <a class="button primary" href="https://github.com/hangluongdatascience/master_thesis/blob/main/src/models/hybrid_genetic_search.py" target="_blank" rel="noreferrer">HGS model ↗</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/src/core/hgs_runner.py" target="_blank" rel="noreferrer">Pipeline từng tuyến</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/run_hgs_multiseed_full.py" target="_blank" rel="noreferrer">Full runner</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/experiments/analyze_hgs_vs_ga.py#L98-L191" target="_blank" rel="noreferrer">Ghép HGS–GA</a>
+                <a class="button" href="https://github.com/hangluongdatascience/master_thesis/blob/main/tests/test_hybrid_genetic_search.py" target="_blank" rel="noreferrer">Unit tests</a>
+              </div>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Chạy thử chưa?</span>
+              <p><strong>Đã chạy đủ 10 seed 42–51</strong> trên 919.366 tuyến, tương ứng 9.193.660 lượt tuyến–seed. So sánh ghép theo cùng seed và <code>row_id</code>; nếu index lệch thì analyzer dừng. Bộ unit test HGS hiện vượt qua 5/5 kiểm tra.</p>
+            </div>
+            <div class="answer-block">
+              <span class="answer-label">Kết quả ra sao?</span>
+              <table class="mini-table">
+                <thead><tr><th>Phương pháp</th><th>Impr.</th><th>Op. feasible</th><th>Fitness</th></tr></thead>
+                <tbody>
+                  <tr><td>GA (25,75)</td><td>16,4685%</td><td>54,31%</td><td>513,9167</td></tr>
+                  <tr><td><strong>HGS thích nghi</strong></td><td><strong>18,1835%</strong></td><td><strong>66,44%</strong></td><td><strong>502,7115</strong></td></tr>
+                </tbody>
+              </table>
+              <p class="source-note">HGS giảm fitness trung bình 11,2052 và tăng cải thiện 1,7150 điểm %, nhưng runtime cấp tuyến trung bình cao hơn khoảng 14,17 lần; đây không phải equal-budget comparison.</p>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section id="main-code">
-      <h2>Thứ tự trình bày đề xuất</h2>
+      <h2>Ba đoạn mở sâu khi hội đồng hỏi thuật toán</h2>
       <div class="cards">
         <article class="card">
           <div class="card-head">
@@ -677,7 +1170,7 @@ child2 = self._repair(child2, position_candidate_map)</code></pre>
 
   <footer>
     <div class="shell">
-      Defense Code Guide · Middle-mile Route Optimization · Các liên kết mã nguồn được ghim theo commit <code>7662c17fe473fbb009b207b65adca1a42ab56c8f</code> để giữ ổn định số dòng.
+      Defense Code Guide · Middle-mile Route Optimization · Các đoạn GA cốt lõi được ghim theo commit <code>7662c17fe473fbb009b207b65adca1a42ab56c8f</code>; các nút pipeline và HGS mở phiên bản hiện hành trên nhánh <code>main</code>.
     </div>
   </footer>
 </body>
