@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dữ liệu và EDA · 2 slides</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #0e2c45;
+      --navy-2: #173e5e;
+      --blue: #0866c6;
+      --cyan: #30b8c9;
+      --ink: #263746;
+      --muted: #607586;
+      --line: #cbdce7;
+      --blue-fill: #e2eff9;
+      --blue-stroke: #7aa6c2;
+      --green-fill: #e3f0e8;
+      --green-stroke: #78a88a;
+      --orange-fill: #f7e5d6;
+      --orange-stroke: #c6946f;
+      --purple-fill: #ece5f6;
+      --purple-stroke: #9a83b8;
+      --paper: #ffffff;
+      --backdrop: #e8eef2;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      background: var(--backdrop);
+      color: var(--ink);
+      font-family: "Be Vietnam Pro", "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+    button, a { font: inherit; }
+    .app { width: 100%; height: 100%; display: grid; place-items: center; padding: 12px; }
+    .deck {
+      position: relative;
+      width: min(calc(100vw - 24px), calc((100vh - 24px) * 16 / 9));
+      aspect-ratio: 16/9;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 16px 42px rgba(14,44,69,.14);
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      padding: 4.2% 5.1% 3.6%;
+      background: var(--paper);
+    }
+    .slide.active { display: flex; animation: enter .25s ease-out; }
+    @keyframes enter { from { opacity: 0; transform: translateX(1%); } to { opacity: 1; transform: none; } }
+    .slide::before {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; top: 0;
+      height: 1.35%;
+      background: linear-gradient(90deg, var(--cyan) 0 16%, var(--navy) 16% 100%);
+    }
+
+    .eyebrow {
+      flex-shrink: 0;
+      margin-bottom: .45em;
+      color: var(--blue);
+      font-size: clamp(8px, .77vw, 14px);
+      font-weight: 800;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 {
+      flex-shrink: 0;
+      margin-bottom: .25em;
+      color: var(--navy);
+      font-size: clamp(22px, 2.35vw, 41px);
+      line-height: 1.15;
+      letter-spacing: -.02em;
+    }
+    h2 { margin-bottom: .42em; color: var(--navy); font-size: clamp(11px, 1.08vw, 19px); line-height: 1.25; }
+    p { margin-bottom: .55em; font-size: clamp(7px, .72vw, 13px); line-height: 1.46; }
+    strong { color: var(--navy); }
+    .subtitle { flex-shrink: 0; color: var(--muted); font-size: clamp(8px, .82vw, 15px); }
+    .content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .grid { display: grid; gap: 1.15vw; min-height: 0; }
+    .g2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .g3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    .g13 { grid-template-columns: 1.45fr .82fr; }
+    .grow { flex: 1; }
+
+    .card {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .card-body { padding: .95vw 1.1vw; }
+    .card-head {
+      padding: .75vw 1.1vw;
+      color: var(--navy);
+      background: var(--blue-fill);
+      font-size: clamp(8px, .78vw, 14px);
+      font-weight: 800;
+    }
+    .card-head.green { color: #067966; background: var(--green-fill); }
+    .label {
+      display: block;
+      margin-bottom: .45em;
+      color: var(--blue);
+      font-size: clamp(7px, .63vw, 11px);
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .metric { color: var(--navy); font-size: clamp(18px, 1.82vw, 32px); font-weight: 800; line-height: 1.05; letter-spacing: -.035em; }
+    .metric.blue { color: #0b61a8; }
+    .metric.green { color: #087d68; }
+    .small { color: var(--muted); font-size: clamp(6px, .61vw, 11px); line-height: 1.42; }
+
+    .schema-row { display: grid; gap: .55vw; margin-top: .75vw; }
+    .schema-route { grid-template-columns: 1.05fr 1.15fr 1.15fr .9fr; }
+    .schema-node { grid-template-columns: repeat(3,1fr); }
+    .schema-chip {
+      padding: .58em .45em;
+      background: rgba(255,255,255,.82);
+      color: var(--blue);
+      text-align: center;
+      font-size: clamp(6px, .62vw, 11px);
+      font-weight: 700;
+    }
+    .schema-node .schema-chip { color: #087d68; }
+
+    .visual-card { position: relative; padding: .65vw; background: #fff; }
+    .visual-card img { width: 100%; height: 100%; display: block; object-fit: contain; object-position: center; }
+    .visual-caption {
+      position: absolute;
+      left: .75vw; bottom: .55vw;
+      padding: .36em .55em;
+      border-radius: 5px;
+      background: rgba(255,255,255,.92);
+      color: var(--muted);
+      font-size: clamp(5px, .5vw, 9px);
+    }
+
+    .metric-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: .7vw; }
+    .metric-card { padding: .85vw .9vw; border-radius: 7px; border: 1px solid var(--line); }
+    .metric-card.blue { background: var(--blue-fill); border-color: #c4dceb; }
+    .metric-card.green { background: var(--green-fill); border-color: #c5dfcf; }
+    .metric-card.orange { background: var(--orange-fill); border-color: #ecd1bb; }
+    .metric-card.purple { background: var(--purple-fill); border-color: #d9ceed; }
+
+    .profile-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1.02fr .86fr 1fr;
+      gap: .68vw;
+      margin-bottom: .72vw;
+      flex-shrink: 0;
+    }
+    .profile-card {
+      min-width: 0;
+      padding: .68vw .78vw;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+    }
+    .profile-card.blue { background: var(--blue-fill); border-color: #c4dceb; }
+    .profile-card.green { background: var(--green-fill); border-color: #c5dfcf; }
+    .profile-card.orange { background: var(--orange-fill); border-color: #ecd1bb; }
+    .profile-card.purple { background: var(--purple-fill); border-color: #d9ceed; }
+    .profile-card .label { margin-bottom: .24em; }
+    .profile-value { color: var(--navy); font-size: clamp(14px, 1.42vw, 25px); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; }
+    .profile-card p { margin: .2em 0 0; font-size: clamp(5px, .55vw, 10px); line-height: 1.34; }
+    .profile-lines { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .28vw; margin-top: .42vw; }
+    .profile-line { padding: .34em .42em; border-radius: 4px; background: rgba(255,255,255,.7); color: var(--navy); font-size: clamp(5px, .49vw, 9px); line-height: 1.25; }
+    .profile-line b { display: block; }
+
+    .data-visual-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.12fr .88fr;
+      gap: .72vw;
+    }
+    .data-figure-panel {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--line);
+      background: #fff;
+      overflow: hidden;
+    }
+    .data-figure-top { padding: .55vw .7vw .22vw; color: var(--navy); font-size: clamp(7px, .69vw, 12px); font-weight: 800; }
+    .data-figure-question { padding: 0 .7vw .35vw; color: var(--muted); font-size: clamp(5px, .5vw, 9px); }
+    .data-figure-img { flex: 1; min-height: 0; overflow: hidden; background: #fff; }
+    .data-figure-img img { width: 100%; height: 100%; display: block; object-fit: contain; }
+    .data-figure-result { padding: .47vw .7vw .55vw; border-top: 1px solid #e0e8ee; background: #fbfdfe; }
+    .data-figure-result p { margin: 0; font-size: clamp(5px, .56vw, 10px); line-height: 1.34; }
+
+    .finding { display: grid; grid-template-columns: 2.15em 1fr; gap: .72em; align-items: start; margin: .82em 0; }
+    .finding-num {
+      width: 2.15em; aspect-ratio: 1; display: grid; place-items: center;
+      border-radius: 50%; background: var(--navy); color: #fff;
+      font-size: clamp(6px, .56vw, 10px); font-weight: 800;
+    }
+    .finding h2 { margin-bottom: .22em; }
+    .finding p { margin-bottom: 0; }
+
+    .figure-grid { display: grid; grid-template-columns: 1.2fr .82fr; gap: 1vw; flex: 1; min-height: 0; }
+    .figure-panel { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); background: #fff; }
+    .figure-panel .panel-title { padding: .68vw .85vw .25vw; color: var(--navy); font-size: clamp(8px, .78vw, 14px); font-weight: 800; }
+    .figure-panel .panel-question { padding: 0 .85vw .45vw; color: var(--muted); font-size: clamp(6px, .56vw, 10px); }
+    .figure-wrap { flex: 1; min-height: 0; padding: 0 .35vw .25vw; overflow: hidden; }
+    .figure-wrap img { width: 100%; height: 100%; display: block; object-fit: contain; }
+    .figure-result { padding: .58vw .85vw .7vw; border-top: 1px solid #e2eaf0; background: #fbfdfe; }
+    .figure-result p { margin: 0; }
+
+    .decision-strip {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr 1.15fr;
+      gap: .85vw;
+      margin-top: .85vw;
+    }
+    .decision-card { padding: .72vw .82vw; border-radius: 7px; border: 1px solid var(--line); }
+    .decision-card.blue { background: var(--blue-fill); }
+    .decision-card.green { background: var(--green-fill); }
+    .decision-card.orange { background: var(--orange-fill); }
+    .decision-card .label { margin-bottom: .25em; }
+    .decision-card p { margin: 0; }
+
+    .question-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: .72vw;
+    }
+    .question-card {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.27fr .93fr;
+      border: 1px solid var(--line);
+      background: #fff;
+      overflow: hidden;
+    }
+    .question-visual {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      border-right: 1px solid #e0e8ee;
+      background: #fff;
+    }
+    .question-visual img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+    .question-visual.q1 img { object-position: 50% 43%; }
+    .question-visual.q2 img { object-position: 50% 8%; }
+    .question-visual.q3 img { object-position: 50% 42%; }
+    .question-visual.q4 img { object-position: 50% 43%; }
+    .question-index {
+      position: absolute;
+      left: .55vw;
+      top: .5vw;
+      z-index: 2;
+      min-width: 2.05em;
+      padding: .3em .48em;
+      border-radius: 999px;
+      color: #fff;
+      background: rgba(14,44,69,.92);
+      font-size: clamp(6px, .55vw, 10px);
+      font-weight: 800;
+      text-align: center;
+    }
+    .question-copy {
+      min-width: 0;
+      padding: .7vw .78vw;
+      display: flex;
+      flex-direction: column;
+    }
+    .question-copy h2 {
+      margin-bottom: .32em;
+      font-size: clamp(8px, .82vw, 15px);
+      line-height: 1.24;
+    }
+    .question-copy p { margin-bottom: .34em; font-size: clamp(6px, .61vw, 11px); line-height: 1.39; }
+    .answer {
+      margin: .18em 0 .42em;
+      padding: .48em .58em;
+      border-left: 3px solid var(--cyan);
+      background: #f5fafc;
+    }
+    .answer strong { color: var(--blue); }
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: .35vw;
+      margin: .25em 0 .45em;
+    }
+    .mini-stat {
+      padding: .42em .5em;
+      border-radius: 5px;
+      background: var(--blue-fill);
+      color: var(--navy);
+      font-size: clamp(5px, .52vw, 9px);
+      line-height: 1.25;
+    }
+    .mini-stat.green { background: var(--green-fill); }
+    .mini-stat.orange { background: var(--orange-fill); }
+    .mini-stat.purple { background: var(--purple-fill); }
+    .mini-stat b { display: block; font-size: 1.18em; }
+    .implication {
+      margin-top: auto;
+      padding-top: .38em;
+      border-top: 1px solid #dfe8ee;
+      color: var(--muted);
+      font-size: clamp(5px, .54vw, 10px);
+      line-height: 1.35;
+    }
+
+    .footer {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 1em;
+      margin-top: .75vw;
+      padding-top: .62vw;
+      border-top: 1px solid #cbdce7;
+      color: var(--muted);
+      font-size: clamp(6px, .57vw, 10px);
+    }
+    .footer strong { color: var(--blue); }
+    .source-row { display: flex; flex-wrap: wrap; gap: .45vw; }
+    .source-link {
+      display: inline-flex;
+      padding: .34em .58em;
+      border: 1px solid #bcd1df;
+      border-radius: 5px;
+      color: var(--navy);
+      background: #fff;
+      font-size: clamp(5px, .5vw, 9px);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .source-link::after { content: " ↗"; color: var(--blue); }
+    .source-link:hover, .source-link:focus-visible { border-color: var(--cyan); outline: none; }
+    .page-number { color: var(--blue); font-size: clamp(8px, .72vw, 13px); font-weight: 800; }
+
+    .controls {
+      position: fixed;
+      right: 18px; bottom: 14px;
+      z-index: 20;
+      display: flex; align-items: center; gap: 7px;
+      padding: 6px;
+      border-radius: 10px;
+      background: rgba(14,44,69,.94);
+    }
+    .controls button { width: 32px; height: 28px; border: 0; border-radius: 6px; color: #fff; background: rgba(255,255,255,.1); cursor: pointer; }
+    .controls button:hover { background: rgba(255,255,255,.22); }
+    .counter { min-width: 46px; color: #fff; font-size: 10px; font-weight: 700; text-align: center; }
+    .progress { position: fixed; left: 0; bottom: 0; z-index: 21; width: 50%; height: 4px; background: var(--cyan); transition: width .2s ease; }
+
+    @media (max-width: 760px), (max-height: 520px) {
+      .app { padding: 0; }
+      .deck { width: min(100vw, calc(100vh * 16 / 9)); }
+      .controls { right: 6px; bottom: 6px; transform: scale(.85); transform-origin: bottom right; }
+    }
+    @media print {
+      html, body { overflow: visible; background: #fff; }
+      .app { display: block; padding: 0; }
+      .deck { width: 100%; aspect-ratio: auto; overflow: visible; box-shadow: none; }
+      .slide { position: relative; display: flex !important; width: 100vw; height: 56.25vw; page-break-after: always; }
+      .controls, .progress { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="deck">
+
+      <section class="slide active" id="slide-02" data-title="Nguồn gốc và đặc điểm dữ liệu">
+        <div class="eyebrow">Dữ liệu</div>
+        <h1>Nguồn gốc, quy mô và cấu trúc dữ liệu</h1>
+        <p class="subtitle">Dữ liệu vận hành middle-mile đã được mã hóa; EDA được thực hiện trên toàn bộ bản ghi trước khi thiết kế mô hình.</p>
+
+        <div class="content">
+          <div class="profile-grid">
+            <div class="profile-card blue">
+              <span class="label">Bảng route</span>
+              <div class="profile-value">920.523 × 11</div>
+              <div class="profile-lines">
+                <div class="profile-line"><b>1</b>chuỗi tuyến</div>
+                <div class="profile-line"><b>1</b>cột số đơn</div>
+                <div class="profile-line"><b>5</b>cột thời gian chờ</div>
+                <div class="profile-line"><b>4</b>cột di chuyển</div>
+              </div>
+            </div>
+            <div class="profile-card green">
+              <span class="label">Bảng nodes</span>
+              <div class="profile-value">979 × 3</div>
+              <div class="profile-lines">
+                <div class="profile-line"><b>Node ID</b>đã mã hóa</div>
+                <div class="profile-line"><b>Tọa độ</b>đã biến đổi</div>
+                <div class="profile-line"><b>389</b>node Bắc</div>
+                <div class="profile-line"><b>256 / 334</b>Trung / Nam</div>
+              </div>
+            </div>
+            <div class="profile-card orange">
+              <span class="label">Điều kiện phân tích</span>
+              <div class="profile-value">919.366</div>
+              <p>tuyến hợp lệ · <strong>99,87%</strong></p>
+              <div class="profile-lines">
+                <div class="profile-line"><b>1.157</b>rỗng/1 node</div>
+                <div class="profile-line"><b>0</b>lỗi parse</div>
+              </div>
+            </div>
+            <div class="profile-card purple">
+              <span class="label">Không gian can thiệp</span>
+              <div class="profile-value">916.260</div>
+              <p>tuyến có node trung gian · <strong>99,66%</strong></p>
+              <div class="profile-lines">
+                <div class="profile-line"><b>725.088</b>tuyến 4–5 node</div>
+                <div class="profile-line"><b>63,21%</b>tuyến liên vùng</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="data-visual-grid">
+            <div class="data-figure-panel">
+              <div class="data-figure-top">Cấu trúc tuyến cho phép can thiệp ở đâu?</div>
+              <div class="data-figure-question">Phân bố số node toàn tuyến và số vị trí trung gian trên tập hợp lệ.</div>
+              <div class="data-figure-img"><img src="assets/eda/route_structure.png" alt="Phân bố độ dài tuyến và số node trung gian"></div>
+              <div class="data-figure-result"><p><strong>78,87%</strong> tuyến hợp lệ có 4–5 node; 465.338 tuyến có hai vị trí trung gian và 259.750 tuyến có ba vị trí.</p></div>
+            </div>
+            <div class="data-figure-panel">
+              <div class="data-figure-top">Mạng lưới phân bố theo scope và vùng như thế nào?</div>
+              <div class="data-figure-question">Số tuyến theo phạm vi và số node tham chiếu theo Bắc–Trung–Nam.</div>
+              <div class="data-figure-img"><img src="assets/eda/scope_and_region_nodes.png" alt="Phân bố phạm vi tuyến và node theo vùng"></div>
+              <div class="data-figure-result"><p>Liên vùng chiếm <strong>581.171 tuyến</strong>; inventory vùng tạo cơ sở xây <em>Cᵢ</em> cùng vùng và loại hai hub khỏi tập ứng viên.</p></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer">
+          <div style="display:flex;align-items:center;gap:.7vw;flex-wrap:wrap">
+            <span><strong>Hàm ý mô hình:</strong> cố định hai hub; giữ số vị trí và mẫu vùng; tối ưu node trung gian trên 919.366 tuyến.</span>
+            <span class="source-row">
+              <a class="source-link" href="https://github.com/hangluongdatascience/master_thesis/blob/main/notebooks/full_eda_report.ipynb" target="_blank" rel="noreferrer">Notebook EDA</a>
+              <a class="source-link" href="https://github.com/hangluongdatascience/master_thesis/blob/main/src/analysis/full_eda.py" target="_blank" rel="noreferrer">Code sinh hình</a>
+            </span>
+          </div>
+          <span class="page-number">02</span>
+        </div>
+      </section>
+
+      <section class="slide" id="slide-03" data-title="Phân tích khám phá dữ liệu">
+        <div class="eyebrow">Dữ liệu · EDA</div>
+        <h1>Bốn câu hỏi EDA dẫn đến thiết kế mô hình</h1>
+        <p class="subtitle">Mỗi câu hỏi gắn một hình, một kết quả định lượng và một quyết định xử lý hoặc mô hình hóa.</p>
+
+        <div class="content">
+          <div class="question-grid">
+            <article class="question-card">
+              <div class="question-visual q1">
+                <span class="question-index">Q1</span>
+                <img src="assets/eda/missing_by_route_length.png" alt="Dữ liệu thời gian thiếu theo độ dài tuyến">
+              </div>
+              <div class="question-copy">
+                <h2>Dữ liệu nào đủ điều kiện tối ưu?</h2>
+                <div class="answer"><p><strong>919.366/920.523 tuyến hợp lệ</strong> (99,87%); chỉ loại tuyến rỗng hoặc dưới hai node.</p></div>
+                <div class="mini-stats">
+                  <div class="mini-stat"><b>1.157</b>không đủ cấu trúc</div>
+                  <div class="mini-stat green"><b>22</b>không có thời gian</div>
+                  <div class="mini-stat orange"><b>99,62%</b>thiếu SOC3 · 3 node</div>
+                  <div class="mini-stat purple"><b>0,46%</b>thiếu SOC3 · 5 node</div>
+                </div>
+                <div class="implication"><strong>Quyết định:</strong> giữ tuyến ≥2 node; missing time là cấu trúc, không điền NaN bằng 0 và không loại hàng loạt.</div>
+              </div>
+            </article>
+
+            <article class="question-card">
+              <div class="question-visual q2">
+                <span class="question-index">Q2</span>
+                <img src="assets/eda/distance_time_by_route_scope.png" alt="Quy mô, khoảng cách và thời gian theo phạm vi tuyến">
+              </div>
+              <div class="question-copy">
+                <h2>Phân bố và khác biệt giữa các nhóm tuyến?</h2>
+                <div class="answer"><p><strong>Liên vùng chiếm 63,21%</strong> và có khoảng cách trung bình 793,16 km—cao hơn rõ rệt các nhóm nội vùng.</p></div>
+                <div class="mini-stats">
+                  <div class="mini-stat purple"><b>581.171</b>tuyến liên vùng</div>
+                  <div class="mini-stat orange"><b>2,92 ngày</b>thời gian liên vùng</div>
+                  <div class="mini-stat"><b>163,55 km</b>nội vùng Bắc</div>
+                  <div class="mini-stat green"><b>130,10 km</b>nội vùng Nam</div>
+                </div>
+                <div class="implication"><strong>Quyết định:</strong> báo cáo theo scope/region; không xem toàn bộ tuyến là một phân bố đồng nhất.</div>
+              </div>
+            </article>
+
+            <article class="question-card">
+              <div class="question-visual q3">
+                <span class="question-index">Q3</span>
+                <img src="assets/eda/bottleneck_screening.png" alt="Tần suất xuất hiện node và thời gian chờ trung bình">
+              </div>
+              <div class="question-copy">
+                <h2>Tải tại node liên hệ với thời gian như thế nào?</h2>
+                <div class="answer"><p><strong>Top 20 node chiếm 50,42%</strong> lượt xuất hiện, nhưng node xuất hiện nhiều không mặc nhiên có thời gian chờ cao nhất.</p></div>
+                <div class="mini-stats">
+                  <div class="mini-stat green"><b>972 node</b>có ≥30 quan sát chờ</div>
+                  <div class="mini-stat orange"><b>26,29 giờ</b>mức chờ TB cao nhất</div>
+                </div>
+                <div class="implication"><strong>Quyết định:</strong> xây capacity/waiting proxy cấp node; biểu đồ chỉ sàng lọc bottleneck, không kết luận quá tải hay nhân quả.</div>
+              </div>
+            </article>
+
+            <article class="question-card">
+              <div class="question-visual q4">
+                <span class="question-index">Q4</span>
+                <img src="assets/eda/nn_initial_gap.png" alt="Phân bố cải thiện khoảng cách của Nearest Neighbor và kết quả theo số node">
+              </div>
+              <div class="question-copy">
+                <h2>Tuyến cực trị và dư địa cải thiện ban đầu?</h2>
+                <div class="answer"><p>NN-Historical chỉ cải thiện <strong>15,92%</strong> tuyến; trung bình cải thiện <strong>0,12%</strong> và 4,02% tuyến xấu đi.</p></div>
+                <div class="mini-stats">
+                  <div class="mini-stat"><b>1.100 · 0,12%</b>distance ngoài IQR</div>
+                  <div class="mini-stat orange"><b>138.086 · 15,02%</b>order ngoài IQR</div>
+                  <div class="mini-stat green"><b>9.758 · 1,06%</b>time ngoài IQR</div>
+                  <div class="mini-stat purple"><b>41,26%</b>tuyến 5 node được NN cải thiện</div>
+                </div>
+                <div class="implication"><strong>Quyết định:</strong> không tự xóa cực trị; NN là baseline reorder, còn mô hình chính cần mở rộng sang thay node ứng viên.</div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="footer">
+          <div class="source-row">
+            <a class="source-link" href="https://github.com/hangluongdatascience/master_thesis/blob/main/notebooks/full_eda_report.ipynb" target="_blank" rel="noreferrer">Notebook + output</a>
+            <a class="source-link" href="https://github.com/hangluongdatascience/master_thesis/blob/main/src/analysis/full_eda.py" target="_blank" rel="noreferrer">Code sinh 4 hình</a>
+            <a class="source-link" href="https://github.com/hangluongdatascience/master_thesis/blob/main/src/utils/operational_penalty.py" target="_blank" rel="noreferrer">Proxy &amp; fallback</a>
+          </div>
+          <span class="page-number">03</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <div class="controls" aria-label="Điều khiển slide">
+    <button id="prev" type="button" aria-label="Slide trước">←</button>
+    <span class="counter" id="counter">02 / 03</span>
+    <button id="next" type="button" aria-label="Slide sau">→</button>
+    <button id="fullscreen" type="button" aria-label="Toàn màn hình">⛶</button>
+  </div>
+  <div class="progress" id="progress"></div>
+
+  <script>
+    (() => {
+      const slides = [...document.querySelectorAll('.slide')];
+      const counter = document.getElementById('counter');
+      const progress = document.getElementById('progress');
+      let index = Math.max(0, slides.findIndex(s => `#${s.id}` === location.hash));
+
+      function show(next, updateHash = true) {
+        index = Math.max(0, Math.min(slides.length - 1, next));
+        slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
+        counter.textContent = index === 0 ? '02 / 03' : '03 / 03';
+        progress.style.width = `${((index + 1) / slides.length) * 100}%`;
+        document.title = `${slides[index].dataset.title} · Dữ liệu và EDA`;
+        if (updateHash) history.replaceState(null, '', `#${slides[index].id}`);
+      }
+      function fullscreen() {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      }
+      document.getElementById('prev').addEventListener('click', () => show(index - 1));
+      document.getElementById('next').addEventListener('click', () => show(index + 1));
+      document.getElementById('fullscreen').addEventListener('click', fullscreen);
+      document.addEventListener('keydown', event => {
+        if (['ArrowRight', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); show(index + 1); }
+        if (['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); show(index - 1); }
+        if (event.key.toLowerCase() === 'f') fullscreen();
+      });
+      window.addEventListener('hashchange', () => {
+        const found = slides.findIndex(s => `#${s.id}` === location.hash);
+        if (found >= 0) show(found, false);
+      });
+      show(index, false);
+    })();
+  </script>
+</body>
+</html>
