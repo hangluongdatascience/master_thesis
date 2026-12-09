@@ -20,6 +20,7 @@ def candidate_nearest_neighbor_route(
     location_dict,
     node_index=None,
     distance_matrix=None,
+    trace=None,
 ):
     """Build a deterministic route using the nearest allowed node per position."""
     selected = []
@@ -50,6 +51,8 @@ def candidate_nearest_neighbor_route(
                 key=lambda candidate: evaluator.evaluate([], current, candidate),
             )
 
+        if trace is not None:
+            trace(position, current, available, chosen)
         selected.append(chosen)
         used.add(chosen)
         current = chosen

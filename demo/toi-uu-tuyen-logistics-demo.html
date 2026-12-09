@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tối ưu tuyến logistics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cobalt:#2458C7; --cobalt-ink:#1B46A0; --tint:#EEF3FD; --ink:#13203A; --muted:#5D6980;
+  --line:#DDE4F1; --line2:#C5D0E6; --base:#8A93A5;
+  --serif:'Newsreader','Source Serif 4',Georgia,'Times New Roman',serif;
+  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);font:400 14px/1.55 var(--sans)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono{font-family:var(--mono)}
+
+/* layout */
+.app{height:100vh;display:flex;flex-direction:column;background:#fff}
+.topbar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding:14px 32px}
+.brand h1{margin:0;font:500 25px/1.15 var(--serif);letter-spacing:-.01em}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:6px}
+.tab{font:600 12.5px var(--sans);letter-spacing:.06em;padding:7px 18px;border:1px solid var(--line2);background:#fff;border-radius:999px;transition:background .15s,color .15s,border-color .15s}
+.tab:hover{border-color:var(--cobalt);color:var(--cobalt)}
+.tab[aria-selected=true]{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.tab small{font:400 11px var(--sans);letter-spacing:0;margin-left:7px;opacity:.75}
+.profile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0 0 26px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.profile div{padding:11px 16px 11px 0;margin-right:16px;border-right:1px solid var(--line)}
+.profile div:last-child{border-right:0;margin-right:0}
+.profile dt{font:600 10.5px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 3px}
+.profile dd{margin:0;font:500 15px/1.35 var(--serif);color:var(--ink)}
+.profile dd b{color:var(--cobalt);font-weight:600}
+.pbar{grid-column:1/-1;display:flex;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:2px}
+.pbar i{display:block;height:100%}
+.pbar .a{background:var(--line2)}
+.pbar .b{background:repeating-linear-gradient(135deg,var(--line2) 0 2px,#fff 2px 4px)}
+.cand.win .pbar .a{background:var(--cobalt)}
+.cand.win .pbar .b{background:repeating-linear-gradient(135deg,var(--cobalt) 0 2px,#fff 2px 4px)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:-2px 0 10px;font-size:12px;color:var(--muted)}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.key i{display:inline-block;width:18px;height:6px;border-radius:2px;background:var(--cobalt)}
+.key i.h{background:repeating-linear-gradient(135deg,var(--cobalt) 0 2px,#fff 2px 4px);outline:1px solid var(--cobalt);outline-offset:-1px}
+@media(max-width:700px){.profile{grid-template-columns:1fr}.profile div{border-right:0;margin-right:0;border-bottom:1px solid var(--line)}.profile div:last-child{border-bottom:0}.tab small{display:none}}
+.actions{display:flex;gap:10px;margin-left:auto}
+.btn{border:1px solid var(--line2);background:#fff;border-radius:8px;padding:8px 16px;font-weight:500;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--cobalt);color:var(--cobalt)}
+.btn.primary{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.btn.primary:hover{background:var(--cobalt-ink);border-color:var(--cobalt-ink);color:#fff}
+.btn[disabled]{opacity:.4;cursor:default;pointer-events:none}
+
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,2fr) minmax(320px,1fr)}
+.stage,.side{overflow:auto;min-width:0}
+.stage{padding:34px clamp(20px,4vw,52px) 40px}
+.side{border-left:1px solid var(--line);padding:28px 28px 32px}
+.eyebrow{margin:0;font:600 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--cobalt)}
+.stage-title{font:500 36px/1.08 var(--serif);letter-spacing:-.018em;margin:8px 0 10px}
+.stage-desc{max-width:64ch;color:var(--muted);margin:0 0 28px}
+.stage-foot{margin:26px 0 0;color:var(--muted);font-size:12px}
+.stage-foot b{font-weight:600;color:var(--ink)}
+.stage-body{position:relative}
+.fx{position:absolute;inset:0;pointer-events:none;z-index:6}
+.fx svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fx path{fill:none;stroke:var(--cobalt);stroke-width:1;opacity:.5;stroke-linejoin:round}
+
+/* chips & cells */
+.chip{display:inline-block;font:500 12px/1 var(--mono);padding:5px 8px;border:1px solid var(--line2);border-radius:5px;background:#fff;color:var(--ink);white-space:nowrap}
+.chip.hi{border-color:var(--cobalt);color:var(--cobalt);background:var(--tint)}
+.chip.solid{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.chip.mute{color:var(--muted);border-color:var(--line)}
+.chip.fly{position:absolute;margin:0;z-index:7;background:var(--cobalt);border-color:var(--cobalt);color:#fff;box-shadow:0 4px 14px rgba(36,88,199,.28)}
+.xgrid{display:grid;grid-template-columns:84px repeat(5,minmax(0,1fr));gap:8px;align-items:stretch}
+.gh{font:600 10.5px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:center;align-self:end;padding-bottom:2px}
+.gl{font:500 15px var(--serif);display:flex;align-items:center;color:var(--ink)}
+.gl small{font:500 11px var(--sans);color:var(--muted);margin-left:6px}
+.gu{font:500 11px var(--mono);color:var(--muted);text-align:center;min-height:20px}
+.gu b{color:var(--cobalt);font-weight:600}
+.cell{min-height:46px;border:1px solid var(--line);border-radius:7px;display:flex;align-items:center;justify-content:center;position:relative;background:#fff;transition:border-color .2s,box-shadow .3s}
+.cell.fixed .chip{color:var(--muted);border-color:var(--line)}
+.cell.empty,.cell.pending{border-style:dashed}
+.cell.empty::after{content:"–";color:var(--line2)}
+.cell.pending .chip,.cell.pending .tag{visibility:hidden}
+.cell.src{border-color:var(--cobalt)}
+.cell.hi{border-color:var(--cobalt)}
+.cell.hi .chip{border-color:var(--cobalt);color:var(--cobalt);background:var(--tint)}
+.cell.glow{box-shadow:0 0 0 4px rgba(36,88,199,.14)}
+.cell .tag{position:absolute;top:-8px;left:7px;font:600 10px var(--sans);background:#fff;color:var(--cobalt);padding:0 4px;letter-spacing:.04em}
+.delta{font:500 11px var(--mono);color:var(--cobalt);text-align:center;min-height:20px;white-space:nowrap}
+.kids{margin-top:22px;display:flex;flex-direction:column;gap:8px}
+.kidrow{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
+.kidrow .chips,.chips{display:inline-flex;gap:5px;flex-wrap:wrap}
+.note{margin:20px 0 0;max-width:64ch;padding-left:12px;border-left:2px solid var(--cobalt);color:var(--ink)}
+.note.quiet{border-left-color:var(--line2);color:var(--muted)}
+
+/* selection */
+.slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:26px}
+.slot{position:relative;border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:52px}
+.slot-tag{font:500 17px var(--serif);color:var(--cobalt)}
+.slot:not(.empty){border-color:var(--cobalt)}
+.slot.empty .chips{visibility:hidden}
+.slot .wait{display:none;position:absolute;left:52px;color:var(--muted);font-size:12.5px}
+.slot.empty .wait{display:block}
+.round{margin-top:22px}
+.round h3{font:500 19px var(--serif);margin:0 0 10px}
+.round h3 small{font:500 11px var(--sans);color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-left:8px}
+.cand{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 18px;align-items:center;padding:11px 14px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;transition:border-color .25s,background .25s}
+.cand .calc{font:400 12px var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.cand .score{font:600 13px var(--mono);text-align:right}
+.cand.win{border-color:var(--cobalt);background:var(--tint)}
+.cand.win .score{color:var(--cobalt)}
+@media(max-width:620px){.cand{grid-template-columns:minmax(0,1fr) auto}.cand .calc{grid-column:1/-1;grid-row:2}}
+
+/* nn */
+.nn-cur{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.nn-cur span.l{font:500 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.nnrow{display:grid;grid-template-columns:62px minmax(0,1fr) 72px;gap:14px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:7px;transition:border-color .25s,background .25s}
+.nnrow .bar{height:4px;border-radius:2px;background:var(--line);position:relative;overflow:hidden}
+.nnrow .bar i{position:absolute;inset:0 auto 0 0;background:var(--line2);transform-origin:left;display:block}
+.nnrow .val{font:500 12.5px var(--mono);text-align:right}
+.nnrow.win{border-color:var(--cobalt);background:var(--tint)}
+.nnrow.win .bar i{background:var(--cobalt)}
+.nnrow.win .val{color:var(--cobalt);font-weight:600}
+.nn-chain{margin:28px 0 0}
+.nn-chain h3{font:500 19px var(--serif);margin:0 0 12px}
+
+/* survival & result tables */
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+.t th{font:600 10.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:right;padding:8px 10px;border-bottom:1px solid var(--line2)}
+.t th:first-child,.t td:first-child{text-align:left}
+.t td{padding:10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.t td.l{text-align:left}
+.t tr.keep td{background:#fff}
+.t tr.best td{background:var(--tint)}
+.t tr.best td.name{color:var(--cobalt);font-weight:600}
+.t tr.drop td{color:var(--muted)}
+.t td .chips{justify-content:flex-start}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.tbl-wrap .t th,.tbl-wrap .t td{padding-left:14px;padding-right:14px}
+.tbl-wrap .t tr:last-child td{border-bottom:0}
+.t th.cur{color:var(--cobalt)}
+.t td.cur{color:var(--cobalt);font-weight:600}
+.t td.name{font-weight:500}
+.status{font:500 11.5px var(--sans);padding:3px 9px;border:1px solid var(--line2);border-radius:999px;color:var(--muted);white-space:nowrap}
+.status.ok{border-color:var(--cobalt);color:var(--cobalt)}
+.cmp{display:grid;grid-template-columns:96px 1fr;gap:10px 14px;align-items:center;margin-bottom:26px}
+.cmp .k{font:500 15px var(--serif)}
+.cmp .k.cur{color:var(--cobalt)}
+.cmp .chain{margin:0}
+
+/* side */
+.side h2{margin:0}
+.route-id{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:6px 0 4px}
+.route-id .id{font:600 22px var(--mono);letter-spacing:-.02em}
+.route-id .state{font:500 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--cobalt);border:1px solid var(--cobalt);padding:2px 8px;border-radius:999px}
+.route-id .state.ready{color:var(--muted);border-color:var(--line2)}
+.where{margin:0 0 18px;color:var(--muted);font-size:13px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:7px 5px;list-style:none;padding:0;margin:0 0 6px}
+.chain .sep{color:var(--line2);font-size:13px}
+.chain .chip.ph{color:var(--line2);border-style:dashed}
+.chain-note{margin:0 0 20px;color:var(--muted);font-size:12px;min-height:18px}
+.map{margin:0;border:1px solid var(--line);border-radius:10px;padding:10px 10px 12px}
+.map svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 4px 0;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend svg{width:26px;height:6px}
+.map-cap{margin:4px 4px 0;font-size:11px;color:var(--muted)}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 1.4s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.6);opacity:.7}100%{transform:scale(2.4);opacity:0}}
+
+/* transport */
+.transport{position:sticky;bottom:0;z-index:15;background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:12px 32px}
+.ctrls{display:flex;gap:8px;align-items:center}
+.ctrls .btn{display:inline-flex;align-items:center;gap:7px;min-width:84px;justify-content:center}
+.ctrls .btn.play{min-width:112px}
+.ctrls svg{width:12px;height:12px;fill:currentColor}
+.tl-wrap{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.tl-meta{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tl-meta b{color:var(--ink);font-weight:600}
+.tl{display:flex;gap:18px;overflow-x:auto;padding:2px 2px 4px}
+.tl-group{display:flex;flex-direction:column;gap:3px;flex:0 0 auto}
+.tl-gen{font:600 10px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.tl-steps{display:flex}
+.tl-step{position:relative;border:0;background:none;padding:9px 12px 4px;font-size:12px;color:var(--muted);white-space:nowrap;border-top:2px solid var(--line)}
+.tl-step::before{content:"";position:absolute;top:-2px;left:0;height:2px;width:var(--p,0%);background:var(--cobalt);transition:width .3s}
+.tl-step:hover{color:var(--cobalt)}
+.tl-step.on{color:var(--cobalt);font-weight:600}
+.tl-step.on::after{content:"";position:absolute;top:-5px;left:calc(var(--p,0%) - 4px);width:8px;height:8px;border-radius:50%;background:var(--cobalt)}
+
+/* setup panel */
+.setup{position:fixed;z-index:40;top:72px;right:32px;width:380px;max-height:calc(100vh - 92px);overflow:auto;background:#fff;border:1px solid var(--line2);border-radius:12px;box-shadow:0 18px 50px rgba(19,32,58,.14);padding:22px 22px 20px}
+.setup[hidden]{display:none}
+.setup header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.setup h2{font:500 24px var(--serif);margin:0}
+.x{border:0;background:none;font-size:22px;line-height:1;color:var(--muted);padding:4px 8px}
+.field{margin:0 0 14px}
+.field label,.field .lab{display:block;font:600 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.field select{width:100%;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:#fff}
+.seg{display:flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;background:#fff;padding:7px 0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--cobalt);color:#fff}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.setup h3{font:500 19px var(--serif);margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+.lam{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.num{width:100%;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:#fff;font:500 14px var(--mono);color:var(--cobalt)}
+.num:focus-visible{border-color:var(--cobalt)}
+.ro{display:flex;justify-content:space-between;padding:9px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:7px;font-size:13px}
+.ro b{font-family:var(--mono);color:var(--cobalt)}
+.sl{margin:10px 0 14px}
+.sl .row{display:flex;justify-content:space-between;font-size:12.5px}
+.sl output{font-family:var(--mono);color:var(--cobalt)}
+.sl input[type=range]{width:100%;accent-color:var(--cobalt)}
+.setup details{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:6px}
+.setup summary{cursor:pointer;font-weight:500}
+.dirty{margin:10px 0 0;font-size:12px;color:var(--cobalt)}
+.setup .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+
+@media(max-width:900px){
+  .app{height:auto;min-height:100vh}
+  .workspace{display:block}
+  .stage,.side{overflow:visible}
+  .side{border-left:0;border-top:1px solid var(--line)}
+  .topbar{padding:12px 16px}
+  .transport{flex-wrap:wrap;padding:10px 16px;gap:10px 14px}
+  .tl-wrap{flex-basis:100%;order:3}
+  .stage{padding:24px 16px 28px}
+  .stage-title{font-size:30px}
+  .side{padding:22px 16px 26px}
+  .setup{left:8px;right:8px;width:auto;top:64px}
+  .actions{margin-left:0}
+}
+@media(max-width:560px){
+  .xgrid{grid-template-columns:58px repeat(5,minmax(0,1fr));gap:5px}
+  .chip{font-size:10.5px;padding:4px 5px}
+  .gh{font-size:9px;letter-spacing:.04em}
+  .gl{font-size:13px}.gl small{display:none}
+  .gu{font-size:9.5px}.delta{font-size:9.5px}
+  .cmp{grid-template-columns:1fr}
+  .tbl-wrap .t{min-width:540px}
+  .tbl-wrap .t td:first-child,.tbl-wrap .t th:first-child{min-width:150px}
+  .ctrls .btn{min-width:0;padding:8px 12px}
+  .ctrls .btn.play{min-width:96px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>Tối ưu tuyến logistics</h1>
+      <p>Demo · Mô node ẩn danh, quãng đường OSRM và kịch bản vận hành giả lập</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Thuật toán">
+      <button class="tab" role="tab" data-alg="NN" title="Láng giềng gần nhất">NN<small>Tham lam</small></button>
+      <button class="tab" role="tab" data-alg="GA" title="Thuật toán di truyền">GA<small>Di truyền</small></button>
+      <button class="tab" role="tab" data-alg="HGS" title="Di truyền lai">HGS<small>Di truyền lai</small></button>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnSetup" aria-expanded="false" aria-controls="setup">Thiết lập tuyến</button>
+      <button class="btn primary" id="btnRun">Chạy tối ưu</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage" aria-labelledby="stageTitle">
+      <p class="eyebrow" id="eyebrow"></p>
+      <h2 class="stage-title" id="stageTitle"></h2>
+      <p class="stage-desc" id="stageDesc"></p>
+      <dl class="profile" id="profile"></dl>
+      <div class="stage-body" id="stageBody"></div>
+      <p class="stage-foot" id="stageFoot"></p>
+    </section>
+    <aside class="side" id="side" aria-label="Thông tin tuyến"></aside>
+  </main>
+
+  <footer class="transport">
+    <div class="ctrls">
+      <button class="btn" id="btnBack"><svg viewBox="0 0 12 12"><path d="M9 1v10L2.5 6z"/></svg>Lùi</button>
+      <button class="btn primary play" id="btnPlay"></button>
+      <button class="btn" id="btnNext">Tiến<svg viewBox="0 0 12 12"><path d="M3 1v10l6.5-5z"/></svg></button>
+    </div>
+    <div class="tl-wrap">
+      <div class="tl-meta" id="tlMeta"></div>
+      <div class="tl" id="tl" role="group" aria-label="Các bước thuật toán"></div>
+    </div>
+  </footer>
+</div>
+
+<aside class="setup" id="setup" hidden aria-label="Thiết lập tuyến">
+  <header><h2>Thiết lập tuyến</h2><button class="x" id="setupClose" aria-label="Đóng">×</button></header>
+  <div class="field"><label for="fScope">Phạm vi tuyến</label>
+    <select id="fScope"><option>Cross-region · Liên vùng</option><option>Intra-region · Nội vùng</option></select></div>
+  <div class="field"><span class="lab">Số node</span>
+    <div class="seg" id="fCount"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5" aria-pressed="true">5</button></div>
+    <p class="hint">Mẫu 10% · 95 hub + 3 SOC</p></div>
+  <div id="fNodes"></div>
+  <h3>Cấu hình GA</h3>
+  <div class="lam">
+    <div class="field"><label for="inC">λC · phạt sức chứa</label><input class="num" id="inC" type="number" min="0" max="1000" step="1" inputmode="decimal"></div>
+    <div class="field"><label for="inT">λT · phạt thời gian</label><input class="num" id="inT" type="number" min="0" max="1000" step="1" inputmode="decimal"></div>
+  </div>
+  <p class="hint">Fitness = Haversine + λC × PC + λT × PT. Đổi giá trị là điểm GA, HGS, tuyến được chọn và bảng so sánh tính lại ngay.</p>
+  <div class="foot"><button class="btn" id="setupDone">Đóng</button><button class="btn primary" id="setupRun">Chạy tối ưu</button></div>
+</aside>
+<div class="sr" id="status" aria-live="polite"></div>
+
+<script>
+(()=>{
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- định dạng ---------- */
+function fmt(n,d=2){const s=Math.abs(n).toFixed(d);let [i,f]=s.split('.');i=i.replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'-':'')+i+(f?','+f:'');}
+function fmtP(n){let s=n.toFixed(4).replace(/0+$/,'');if(/\.\d$/.test(s))s+='0';return fmt(parseFloat(s),s.split('.')[1].length);}
+const chip=(c,cls='')=>`<span class="chip ${cls}" data-c="${c}">${c}</span>`;
+const chips=(r,cls='')=>`<span class="chips">${r.map(c=>chip(c,cls)).join('')}</span>`;
+
+/* ---------- dữ liệu cấu hình (hiển thị và tính fitness dùng chung) ---------- */
+const LAMBDA={C:25,T:75};
+const START='H011',END='H076',BASE_MIDS=['S027','H034','H039'];
+const POS={H011:[118,42],H034:[208,52],H182:[160,72],H290:[236,96],H292:[184,110],H196:[140,102],H145:[92,92],H175:[262,62],H313:[110,130],H693:[196,138],H730:[64,62],H925:[256,130],H132:[52,112],H725:[78,150],H157:[230,156],H834:[130,166],H582:[284,110],H479:[46,150],
+S027:[150,196],H039:[170,224],H732:[238,176],H326:[218,208],H763:[206,236],H748:[258,226],H747:[176,252],H820:[244,252],H283:[118,228],H665:[92,196],H336:[66,236],H045:[146,262],H540:[270,200],H945:[284,168],H855:[54,180],H708:[84,262],H737:[192,182],H170:[122,190],H020:[100,250],
+H076:[160,332]};
+/* [Haversine, phạt sức chứa PC, phạt thời gian PT] */
+const STATS={
+'H665,H336,H045':[2678.78,.03,1.88],'H290,H945,H540':[2561.57,.29,1.76],'H290,H855,H708':[2627.46,1.35,1.88],
+'H737,H170,H326':[1840.52,1.31,1.02],'H292,H196,H145':[1637.26,1.25,.85],'S027,H039,H020':[2179.09,2.27,1.55],
+'H175,H326,H145':[1742.10,.98,.70],'H732,H326,H763':[1056.82,.5321,.2601],
+'H175,H763,H326':[1284.37,.64,.41],'H748,H747,H820':[1496.03,.88,.57],'H283,H145,H820':[1710.55,1.07,.92],
+'H732,H763,H326':[1050.24,.5324,.2533],'H763,H326,H748':[1384.60,.71,.49],
+'H182,H313,H145':[1860.45,.62,.74],'H182,H693,H145':[1904.82,.70,.83],'S027,H747,H145':[1651.20,.55,.61],
+'H693,H763,H326':[1262.18,.61,.39],'H326,H747,H763':[1431.77,.74,.52]};
+STATS['S027,H034,H039']=[2204.51,1.5188,1.41];
+const key=r=>r.join(',');
+function hashOf(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;}
+/* tuyến chưa có số liệu ghi sẵn (do λ khác làm đổi cha mẹ) được sinh xác định từ mã tuyến */
+const stats=r=>STATS[key(r)]||(STATS[key(r)]=(h=>[1100+(h%900),.3+((h>>>8)%100)/100,.2+((h>>>16)%100)/100*.8])(hashOf(key(r))));
+const fit=r=>{const [h,c,t]=stats(r);return h+LAMBDA.C*c+LAMBDA.T*t;};
+const calc=r=>{const [h,c,t]=stats(r);return `${fmt(h)} + ${LAMBDA.C}×${fmtP(c)} + ${LAMBDA.T}×${fmtP(t)}`;};
+const FINAL={NN:['H732','H326','H763'],GA:['H732','H763','H326'],HGS:['H732','H763','H326']};
+
+/* NN: dữ liệu từng bước */
+const NN_DATA=[
+ {cur:'H011',n:26,pick:'H732',cands:[['H732',124.43],['H182',184.91],['H582',222.91],['H479',240.45],['H292',309.08]]},
+ {cur:'H732',n:38,pick:'H326',cands:[['H326',59.96],['H763',80.50],['H748',88.27],['H747',96.74],['H820',101.41]]},
+ {cur:'H326',n:37,pick:'H763',cands:[['H763',27.33],['H748',38.41],['H747',39.52],['H283',70.80],['H820',73.14]]}];
+
+/* GA / HGS: các thế hệ */
+const R=(r,x={})=>({r,...x});
+const GA_DATA=[
+ {rounds:[[R(['H665','H336','H045']),R(['H290','H945','H540']),R(['H290','H855','H708'])],
+          [R(['H737','H170','H326']),R(['H292','H196','H145']),R(['S027','H039','H020'])]],
+  u:[.53938,.77863,.53035],
+  mut:{child:1,swap:[0,1]},
+  rep:{fix:{0:{H196:'H175'},1:{H292:'H326'}}}},
+ {rounds:[[R(['H175','H326','H145']),R(['H732','H326','H763']),R(['H292','H196','H145'])],
+          [R(['H175','H763','H326']),R(['H748','H747','H820']),R(['H283','H145','H820'])]],
+  u:[.31204,.74218,.66037],
+  mut:{child:2,swap:[0,2]},
+  rep:{fix:{2:{H175:'H748'}}}}];
+const HGS_DATA=[
+ {rounds:[[R(['H290','H855','H708'],{rf:.78,rd:.53}),R(['H182','H313','H145'],{rf:.02,rd:.80}),R(['H725','H157','H834'],{rf:.27,rd:.84})],
+          [R(['H479','H693','H820'],{rf:.06,rd:.76}),R(['H182','H693','H145'],{rf:0,rd:.82}),R(['H730','H925','H132'],{rf:.53,rd:.20})]],
+  u:[.23800,.88898,.21424],
+  mut:{child:1,swap:[0,1]},
+  rep:{fix:{0:{H693:'S027'},1:{H182:'H747'}}},
+  rd:{'H182,H313,H145':.35,'H182,H693,H145':.10,'S027,H747,H145':.80}},
+ {rounds:[[R(['S027','H747','H145'],{rf:.31,rd:.62}),R(['H732','H326','H763'],{rf:0,rd:.35}),R(['H182','H693','H145'],{rf:.46,rd:.22})],
+          [R(['H693','H763','H326'],{rf:.08,rd:.18}),R(['H748','H747','H820'],{rf:.38,rd:.51}),R(['H182','H313','H145'],{rf:.54,rd:.12})]],
+  u:[.12073,.91356,.58210],
+  mut:{child:2,swap:[0,1]},
+  rep:{fix:{1:{H693:'H747'}}},
+  rd:{'H732,H763,H326':.55,'H732,H326,H763':.20,'H693,H763,H326':.40,'H326,H747,H763':.75}}];
+
+const COMPARE=[
+ ['Haversine (đv. quy ước)','2.204,51','1.056,82','1.050,24','1.050,24'],
+ ['Quãng đường OSRM (km)','3.766,09','1.835,09','1.830,57','1.830,57'],
+ ['Thời gian tuyến ước tính (giờ)','31,68','16,58','16,49','16,49'],
+ ['Thời gian chạy thuật toán (ms)','—','0,17','38,82','143,33'],
+ ['Phạt sức chứa','1,52','0,53','0,53','0,53'],
+ ['Phạt thời gian','1,41','0,26','0,25','0,25'],
+ ['Fitness chung (25,75)','2.348,23','1.089,63','1.082,55','1.082,55'],
+ ['Giảm theo Haversine (%)','0,00','52,06','52,36','52,36'],
+ ['Giảm theo OSRM (%)','0,00','51,27','51,39','51,39'],
+ ['OSRM / Haversine (km/đv. quy ước)','1,71','1,74','1,74','1,74'],
+ ['Chênh lệch mức giảm (điểm %)','0,00','0,79','0,97','0,97'],
+ ['Đạt cả hai proxy','Chưa đạt','Chưa đạt','Chưa đạt','Chưa đạt']];
+
+/* ---------- dựng danh sách bước ---------- */
+const PHASE_NAMES={select:['Lượt 1','Chọn P1','Lượt 2','Chọn P2'],cross:['Cha mẹ','Tuyến con 1','Tuyến con 2'],mut:['Trước','Sau'],rep:['Trước','Sau'],survive:['Xếp hạng','Giữ lại'],nn:['Khoảng cách','Chọn node'],nnend:['Chờ nối','Đã nối'],result:['Kết quả']};
+const PHASES={select:4,cross:3,mut:2,rep:2,survive:2,nn:2,nnend:2,result:1};
+
+function buildNN(){
+  const steps=[];let mids=[];
+  NN_DATA.forEach((d,k)=>{
+    steps.push({type:'nn',alg:'NN',idx:k+1,total:4,label:'Chọn '+d.pick,title:'Chọn node gần nhất',
+      desc:`Từ node hiện tại ${d.cur}, tính khoảng cách Haversine tới các ứng viên hợp lệ rồi chọn node gần nhất.`,d,before:mids.slice(),after:[...mids,d.pick]});
+    mids=[...mids,d.pick];
+  });
+  steps.push({type:'nnend',alg:'NN',idx:4,total:4,label:'Nối '+END,title:'Nối điểm cuối',desc:`Đã đủ ba node giữa. Nối node cuối cùng về điểm cuối ${END}.`,mids});
+  steps.push({type:'result',alg:'NN',label:'Kết quả',title:'Kết quả so sánh',desc:'Tuyến NN so với tuyến ban đầu, GA và HGS. Node tô xanh là node đã thay so với tuyến ban đầu.'});
+  return steps;
+}
+function buildEvo(alg){
+  const DATA=alg==='GA'?GA_DATA:HGS_DATA, steps=[];
+  DATA.forEach((g,gi)=>{
+    const gen=gi+1,pre=`${alg}-G${gen}`;
+    const rounds=g.rounds.map(cands=>{
+      const sc=cands.map(c=>alg==='GA'?fit(c.r):c.rf+0.30*c.rd);
+      let w=0;sc.forEach((s,i)=>{if(s<sc[w])w=i;});
+      return {cands:cands.map((c,i)=>({...c,score:sc[i]})),win:w};
+    });
+    const P1=rounds[0].cands[rounds[0].win].r,P2=rounds[1].cands[rounds[1].win].r;
+    const c1=P1.map((x,i)=>g.u[i]<.5?x:P2[i]),c2=P1.map((x,i)=>g.u[i]<.5?P2[i]:x);
+    const kids=[c1,c2];
+    const mb=kids[g.mut.child-1].slice(), ma=mb.slice();
+    {const [i,j]=g.mut.swap;[ma[i],ma[j]]=[ma[j],ma[i]];}
+    const rb=ma, ra=ma.map((x,i)=>(g.rep.fix[i]&&g.rep.fix[i][x])||x);
+    const fixes=ma.map((x,i)=>x!==ra[i]?[i+1,x,ra[i]]:null).filter(Boolean);
+    g.rep.note=fixes.length
+      ?`${fixes.map(f=>`Gen ${f[0]} (${f[1]})`).join(' và ')} nằm ngoài tập node hợp lệ của vị trí, nên được thay bằng ${fixes.map(f=>f[2]).join(' và ')}.`
+      :'Mọi gene đều nằm trong tập node hợp lệ của vị trí, giữ nguyên tuyến.';
+    const finalKids=[kids[0].slice(),kids[1].slice()];finalKids[g.mut.child-1]=ra;
+    const otherN=g.mut.child===1?2:1;
+    const common={alg,gen,total:5};
+    steps.push({...common,type:'select',idx:1,label:'Chọn lọc',pre,rounds,
+      title:alg==='GA'?'Chọn lọc giao đấu':'Chọn lọc theo hạng',
+      desc:alg==='GA'
+        ?`Mỗi lượt bốc ngẫu nhiên 3 cá thể từ quần thể 12 cá thể và chọn điểm thấp nhất. Điểm GA = Haversine + λC × PC + λT × PT, với λC = ${LAMBDA.C} và λT = ${LAMBDA.T}.`
+        :`Mỗi lượt bốc 3 cá thể và chọn điểm xếp hạng thấp nhất. Điểm = hạng fitness chuẩn hóa + 0,30 × hạng đa dạng chuẩn hóa. Fitness chấm ở λC = ${LAMBDA.C}, λT = ${LAMBDA.T}.`});
+    steps.push({...common,type:'cross',idx:2,label:'Lai ghép',pre,P1,P2,u:g.u,kids,title:'Lai ghép đồng đều',
+      desc:'Mỗi gene bốc một số u trong [0, 1). Nếu u < 0,5, Con 1 lấy gene của P1, ngược lại lấy của P2. Con 2 lấy gene của cha mẹ còn lại.'});
+    steps.push({...common,type:'mut',idx:3,label:'Đột biến',pre,child:g.mut.child,before:mb,after:ma,title:'Đột biến',
+      desc:`Nhánh đột biến được rút cho Con ${g.mut.child}: hoán đổi hai vị trí. Con ${otherN} giữ nguyên.`});
+    steps.push({...common,type:'rep',idx:4,label:'Sửa hợp lệ',pre,child:g.mut.child,before:rb,after:ra,note:g.rep.note,title:'Sửa tính hợp lệ',
+      desc:'Gene nằm ngoài tập node hợp lệ của vị trí được thay bằng ứng viên hợp lệ gần nhất.'});
+    /* sinh tồn */
+    const rows=[{name:'P1',r:P1},{name:'P2',r:P2},{name:'Con 1',r:finalKids[0]},{name:'Con 2',r:finalKids[1]}];
+    const seen=new Set();rows.forEach(x=>{const k=key(x.r);x.dup=seen.has(k);seen.add(k);x.fit=fit(x.r);});
+    const uq=rows.filter(x=>!x.dup).sort((a,b)=>a.fit-b.fit);
+    uq.forEach((x,i)=>{x.rf=uq.length>1?i/(uq.length-1):0;if(alg==='HGS'){x.rd=g.rd[key(x.r)]??((hashOf('d'+key(x.r))%90)/100+.05);x.score=x.rf+0.30*x.rd;}});
+    const order=[...uq].sort((a,b)=>alg==='HGS'?a.score-b.score:a.fit-b.fit);
+    order.forEach((x,i)=>{x.rank=i+1;x.keep=i<3;});
+    steps.push({...common,type:'survive',idx:5,label:'Sinh tồn',pre,rows,order,best:order[0],title:'Sinh tồn',
+      desc:alg==='GA'?'Loại nghiệm trùng, rồi giữ cá thể theo hạng fitness.':'Loại nghiệm trùng, rồi giữ cá thể theo hạng hợp của fitness và độ đa dạng.'});
+  });
+  FINAL[alg]=steps[steps.length-1].best.r;
+  steps.push({type:'result',alg,label:'Kết quả',title:'Kết quả so sánh',desc:`Tuyến tốt nhất của ${alg} so với tuyến ban đầu và hai thuật toán còn lại. Node tô xanh là node đã thay so với tuyến ban đầu.`});
+  return steps;
+}
+const STEPS={NN:buildNN(),GA:buildEvo('GA'),HGS:buildEvo('HGS')};
+
+/* ---------- trạng thái ---------- */
+const S={alg:'GA',step:1,phase:0,playing:false,live:null,ov:null,busy:false,token:0};
+const cur=()=>STEPS[S.alg][S.step];
+
+/* ---------- view (tuyến đang xem) ---------- */
+function V(o){return {status:'ready',tag:'',note:'',moved:[],dotted:[],anim:0,noEnd:false,mids:[],...o};}
+function viewOf(st,p,live){
+  switch(st.type){
+    case 'nn':{
+      const d=st.d;
+      if(p===0)return V({label:'NN',mids:st.before,status:'forming',dotted:d.cands.map(c=>c[0]),moved:[d.cur],note:`Đang tìm node gần ${d.cur} nhất`,noEnd:true});
+      return V({label:'NN',mids:st.after,status:'forming',moved:[d.pick],anim:1,note:`Đã thêm ${d.pick}`,noEnd:true});
+    }
+    case 'nnend':
+      if(p===0)return V({label:'NN',mids:st.mids,status:'forming',noEnd:true,moved:[st.mids[2]],note:'Chưa nối điểm cuối'});
+      return V({label:'NN',mids:st.mids,moved:[END],anim:1,note:'Đã nối điểm cuối'});
+    case 'select':{
+      if(p===0)return V({label:`${st.pre}-P1`,status:'forming',note:'Đang chọn P1'});
+      if(p===1)return V({label:`${st.pre}-P1`,mids:st.rounds[0].cands[st.rounds[0].win].r,anim:99,tag:'Cha mẹ P1'});
+      if(p===2)return V({label:`${st.pre}-P2`,status:'forming',note:'Đang chọn P2'});
+      return V({label:`${st.pre}-P2`,mids:st.rounds[1].cands[st.rounds[1].win].r,anim:99,tag:'Cha mẹ P2'});
+    }
+    case 'cross':{
+      if(p===0)return V({label:`${st.pre}-C1`,status:'forming',note:'Tuyến con đang hình thành'});
+      const k=p,r=st.kids[k-1];
+      if(live!=null&&live<3)return V({label:`${st.pre}-C${k}`,status:'forming',mids:r.slice(0,live),moved:live?[r[live-1]]:[],anim:1,note:`Đang hình thành · ${live}/3 gene`});
+      return V({label:`${st.pre}-C${k}`,mids:r,moved:live===3?[r[2]]:[],anim:live===3?2:0,tag:`Tuyến con ${k}`});
+    }
+    case 'mut':case 'rep':{
+      const lab=`${st.pre}-C${st.child}`;
+      if(p===0)return V({label:lab,mids:st.before,tag:'Trước'});
+      const mv=st.after.filter((x,i)=>x!==st.before[i]);
+      return V({label:lab,mids:st.after,moved:mv,tag:st.type==='mut'?'Sau đột biến':'Sau khi sửa',anim:99});
+    }
+    case 'survive':
+      if(p===0)return V({label:`${st.pre}-Top`,status:'forming',note:'Đang xếp hạng cá thể'});
+      return V({label:`${st.pre}-Top`,mids:st.best.r,anim:99,tag:'Tốt nhất thế hệ'});
+    case 'result':
+      return V({label:st.alg,mids:FINAL[st.alg],tag:'Tuyến cuối',anim:0});
+  }
+}
+
+/* ---------- bản đồ sơ đồ ---------- */
+const NS='http://www.w3.org/2000/svg';
+function curve(a,b,i){
+  const [ax,ay]=a,[bx,by]=b,mx=(ax+bx)/2,my=(ay+by)/2,dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1;
+  const off=len*.1*(i%2?1:-1),cx=mx-dy/len*off,cy=my+dx/len*off;
+  return `M${ax} ${ay}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${bx} ${by}`;
+}
+function routePts(v){const p=[START,...v.mids];if(v.mids.length===3&&!v.noEnd)p.push(END);return p;}
+function mapHTML(v){
+  const base=[START,...BASE_MIDS,END],pts=routePts(v);
+  let s=`<svg viewBox="0 0 320 360" role="img" aria-label="Sơ đồ minh họa tuyến ${v.label}">`;
+  [[150,'Bắc',20],[280,'Trung',160],[360,'Nam',300]].forEach(([y,t,ty],i)=>{
+    if(i<2)s+=`<line x1="8" x2="312" y1="${y}" y2="${y}" stroke="#DDE4F1" stroke-dasharray="1 4"/>`;
+    s+=`<text x="8" y="${ty}" font-family="IBM Plex Sans,sans-serif" font-size="9" letter-spacing="1.4" fill="#8A93A5">${t.toUpperCase()}</text>`;
+  });
+  /* mọi node mờ */
+  Object.entries(POS).forEach(([c,[x,y]])=>{s+=`<circle cx="${x}" cy="${y}" r="2.6" fill="#fff" stroke="#C5D0E6" stroke-width="1"/>`;});
+  /* tuyến gốc */
+  for(let i=0;i<base.length-1;i++)s+=`<path d="${curve(POS[base[i]],POS[base[i+1]],i)}" fill="none" stroke="#8A93A5" stroke-width="1.4" stroke-dasharray="5 4"/>`;
+  /* ứng viên */
+  v.dotted.forEach(c=>{const f=v.moved[0]||START;s+=`<path d="M${POS[f][0]} ${POS[f][1]}L${POS[c][0]} ${POS[c][1]}" stroke="#2458C7" stroke-opacity=".35" stroke-dasharray="2 3" fill="none"/><circle cx="${POS[c][0]}" cy="${POS[c][1]}" r="4" fill="#fff" stroke="#2458C7" stroke-opacity=".7"/>`;});
+  /* tuyến đang xem */
+  const total=pts.length-1;
+  for(let i=0;i<total;i++){
+    const isNew=v.anim>=99||i>=total-v.anim;
+    s+=`<path class="seg${isNew&&v.anim?' new':''}" data-i="${i}" d="${curve(POS[pts[i]],POS[pts[i+1]],i)}" fill="none" stroke="#2458C7" stroke-width="2.4" stroke-linecap="round"/>`;
+  }
+  /* nhãn node */
+  const lab=(c,x,y,cls,bold)=>`<text x="${x+8}" y="${y+3.4}" font-family="IBM Plex Mono,monospace" font-size="9.5" ${bold?'font-weight="600"':''} fill="${cls}" stroke="#fff" stroke-width="3" paint-order="stroke">${c}</text>`;
+  base.forEach((c,i)=>{if(i&&i<4&&!pts.includes(c))s+=lab(c,POS[c][0],POS[c][1],'#8A93A5');});
+  pts.forEach((c,i)=>{
+    const [x,y]=POS[c],end=c===START||c===END,mv=v.moved.includes(c),chg=!end&&BASE_MIDS[pts.indexOf(c)-1]!==c;
+    if(mv)s+=`<circle class="pulse" cx="${x}" cy="${y}" r="6" fill="none" stroke="#2458C7" stroke-width="1.5"/>`;
+    s+=end?`<rect x="${x-5}" y="${y-5}" width="10" height="10" rx="2" fill="#13203A"/>`
+          :`<circle cx="${x}" cy="${y}" r="5.4" fill="${chg||mv?'#2458C7':'#fff'}" stroke="#2458C7" stroke-width="2"/>`;
+    s+=lab(c,x,y,end?'#13203A':'#1B46A0',true);
+  });
+  v.dotted.forEach(c=>{s+=lab(c,POS[c][0],POS[c][1],'#2458C7');});
+  return s+'</svg>';
+}
+function animSegs(root,v){
+  if(RM.matches||!v.anim)return;
+  $$('path.seg.new',root).forEach((p,k)=>{
+    const L=p.getTotalLength();
+    p.style.strokeDasharray=L;
+    p.animate([{strokeDashoffset:L},{strokeDashoffset:0}],{duration:380,delay:k*160,easing:'ease-out',fill:'backwards'}).onfinish=()=>{p.style.strokeDasharray='';};
+  });
+}
+
+/* ---------- panel bên phải ---------- */
+function whereText(st){
+  if(st.type==='result')return `${st.alg} · Kết quả`;
+  const pn=PHASE_NAMES[st.type][S.phase];
+  return st.gen?`Thế hệ ${st.gen} · Bước ${st.idx}/${st.total} · ${pn}`:`Bước ${st.idx}/${st.total} · ${pn}`;
+}
+function renderSide(animate){
+  const st=cur(),ref=S.ov?STEPS[S.alg][S.ov.si]:st,ph=S.ov?S.ov.p:S.phase;
+  const v=viewOf(ref,ph,S.ov?null:S.live);
+  const full=[START,...[0,1,2].map(i=>v.mids[i]??null),END];
+  const chain=full.map((c,i)=>{
+    let h;
+    if(c==null)h=`<span class="chip ph">···</span>`;
+    else{const end=i===0||i===4,chg=!end&&BASE_MIDS[i-1]!==c,mv=v.moved.includes(c);
+      h=chip(c,end?'mute':mv?'solid':chg?'hi':'');}
+    return `<li>${h}</li>`+(i<4?`<li class="sep" aria-hidden="true">›</li>`:'');
+  }).join('');
+  const missing=3-v.mids.length;
+  const info=v.status==='forming'?(v.note||`Đang hình thành · ${3-missing}/3 node giữa`):(v.tag||'');
+  $('#side').innerHTML=`
+    <p class="eyebrow">Tuyến đang xem</p>
+    <div class="route-id"><span class="id">${v.label}</span><span class="state ${v.status==='forming'?'':'ready'}">${v.status==='forming'?'Đang hình thành':'Hoàn chỉnh'}</span></div>
+    <p class="where">${whereText(st)}</p>
+    <ol class="chain" aria-label="Chuỗi node">${chain}</ol>
+    <p class="chain-note">${info}</p>
+    <figure class="map">${mapHTML(v)}
+      <div class="legend">
+        <span><svg viewBox="0 0 26 6"><line x1="0" x2="26" y1="3" y2="3" stroke="#8A93A5" stroke-width="1.6" stroke-dasharray="5 4"/></svg>Tuyến gốc</span>
+        <span><svg viewBox="0 0 26 6"><line x1="0" x2="26" y1="3" y2="3" stroke="#2458C7" stroke-width="2.6" stroke-linecap="round"/></svg><b class="mono" style="font-weight:600;color:var(--ink)">${v.label}</b></span>
+      </div>
+      <p class="map-cap">Sơ đồ minh họa, không theo tỉ lệ địa lý.</p>
+    </figure>`;
+  if(animate)animSegs($('#side'),v);
+  $('#status').textContent=`${st.title}. ${whereText(st)}. Tuyến ${v.label}: ${v.status==='forming'?'đang hình thành':'hoàn chỉnh'}.`;
+}
+
+/* ---------- stage: HTML từng loại bước ---------- */
+function gridHead(){return `<div class="gh"></div><div class="gh">Đầu</div><div class="gh">Gen 1</div><div class="gh">Gen 2</div><div class="gh">Gen 3</div><div class="gh">Cuối</div>`;}
+function gridRow(label,genes,o={}){
+  const fx=(c)=>`<div class="cell fixed">${chip(c)}</div>`;
+  let h=`<div class="gl" data-row="${o.row||''}">${label}</div>`+fx(START);
+  for(let i=0;i<3;i++){
+    const cls=[o.empty?'empty':'',o.hi&&o.hi[i]?'hi':'',o.src&&o.src[i]?'src':''].filter(Boolean).join(' ');
+    const tag=o.tags&&o.tags[i]?`<span class="tag">${o.tags[i]}</span>`:'';
+    h+=`<div class="cell ${cls}" data-g="${i}">${o.empty?'':chip(genes[i])}${tag}</div>`;
+  }
+  return h+fx(END);
+}
+function selHTML(st,p){
+  const slots=[0,1].map(k=>{
+    const shown=p>=(k?3:1),w=st.rounds[k].cands[st.rounds[k].win].r;
+    return `<div class="slot ${shown?'':'empty'}" data-slot="${k}"><span class="slot-tag">P${k+1}</span>${chips(w)}<span class="wait">đang chọn…</span></div>`;
+  }).join('');
+  const rd=(k)=>{
+    const R=st.rounds[k],showWin=p>=(k?3:1);
+    const mx=Math.max(...R.cands.map(c=>c.score)),mn=Math.min(...R.cands.map(c=>c.score));
+    const gaW=s=>(35+65*(s-mn)/((mx-mn)||1)).toFixed(1);
+    const rows=R.cands.map((c,i)=>{
+      const calcT=st.alg==='GA'?`${calc(c.r)} = ${fmt(c.score)}`:`${fmt(c.rf)} + 0,30×${fmt(c.rd)} = ${fmt(c.score)}`;
+      const bar=st.alg==='GA'
+        ?`<span class="pbar"><i class="a" style="width:${gaW(c.score)}%"></i></span>`
+        :`<span class="pbar"><i class="a" style="width:${(c.rf/mx*100).toFixed(1)}%"></i><i class="b" style="width:${(0.30*c.rd/mx*100).toFixed(1)}%"></i></span>`;
+      return `<div class="cand ${showWin&&i===R.win?'win':''}" data-r="${k}" data-i="${i}">${chips(c.r)}<span class="calc">${calcT}</span><span class="score">${fmt(c.score)}</span>${bar}</div>`;
+    }).join('');
+    const legend=st.alg==='GA'
+      ?`<div class="key"><span><i></i>Điểm fitness · thanh ngắn hơn là tốt hơn</span></div>`
+      :`<div class="key"><span><i></i>Hạng fitness</span><span><i class="h"></i>0,30 × hạng đa dạng</span><span>Tổng ngắn hơn là tốt hơn</span></div>`;
+    return `<section class="round" data-round="${k}"><h3>Lượt ${k+1}<small>→ cha mẹ P${k+1}</small></h3>${legend}${rows}</section>`;
+  };
+  return `<div class="slots">${slots}</div>${rd(0)}${p>=2?rd(1):''}`;
+}
+function crossHTML(st,p){
+  const k=p===2?2:1,r=st.kids[k-1];
+  const srcOf=i=>{const first=st.u[i]<.5;return k===1?(first?'P1':'P2'):(first?'P2':'P1');};
+  const urow=`<div class="gl"><small style="margin:0">u</small></div><div class="gu"></div>`+[0,1,2].map(i=>`<div class="gu">${fmt(st.u[i],5)}${p>=1?` <b>→ ${srcOf(i)}</b>`:''}</div>`).join('')+`<div class="gu"></div>`;
+  const src1=[0,1,2].map(i=>p>=1&&srcOf(i)==='P1'),src2=[0,1,2].map(i=>p>=1&&srcOf(i)==='P2');
+  const g=gridHead()+urow+gridRow('P1',st.P1,{src:src1,row:'p1'})+gridRow('P2',st.P2,{src:src2,row:'p2'})
+    +(p===0?gridRow('Tuyến con',[],{empty:true,row:'kid'}):gridRow(`Tuyến con ${k}`,r,{hi:[1,1,1],tags:[0,1,2].map(srcOf),row:'kid'}));
+  const kids=p>=2?`<div class="kids"><div class="kidrow"><b style="color:var(--ink);font-weight:600">Con 1</b>${chips(st.kids[0])}</div></div>`:'';
+  const note=p===0?`<p class="note quiet">Tuyến con đang hình thành. Nhấn Phát hoặc Tiến để xem từng gene được chọn.</p>`:'';
+  return `<div class="xgrid">${g}</div>${kids}${note}`;
+}
+function mutHTML(st,p){
+  const chg=st.after.map((x,i)=>x!==st.before[i]);
+  const g=gridHead()+gridRow('Trước',st.before,{row:'before'})
+    +(p===0?gridRow('Sau',[],{empty:true,row:'after'}):gridRow('Sau',st.after,{hi:chg,row:'after'}))
+    +`<div class="gl"></div><div class="gu"></div>`+[0,1,2].map(i=>`<div class="delta" data-d="${i}">${p>=1&&chg[i]?`${st.before[i]} → ${st.after[i]}`:''}</div>`).join('')+`<div class="gu"></div>`;
+  const note=st.type==='rep'&&p>=1?`<p class="note">${st.note}</p>`:'';
+  return `<div class="xgrid">${g}</div>${note}`;
+}
+function survHTML(st,p){
+  const hgs=st.alg==='HGS';
+  const rows=p===0?st.rows:[...st.order.map(o=>o),...st.rows.filter(x=>x.dup)];
+  const head=`<tr><th>Cá thể</th><th style="text-align:left">Tuyến</th><th>Fitness</th>${hgs?'<th>Hạng fit</th><th>Đa dạng</th><th>Điểm</th>':''}<th>Trạng thái</th></tr>`;
+  const body=rows.map(x=>{
+    let stt='<span class="status">—</span>',cls='';
+    if(p>=1){
+      if(x.dup){stt='<span class="status">Loại · trùng</span>';cls='drop';}
+      else if(x.keep){stt='<span class="status ok">Giữ</span>';cls=x===st.best?'best':'keep';}
+      else{stt='<span class="status">Loại · hạng thấp</span>';cls='drop';}
+    }
+    const h=hgs?(x.dup?'<td>—</td><td>—</td><td>—</td>':`<td>${p>=1?fmt(x.rf):'—'}</td><td>${fmt(x.rd)}</td><td>${p>=1?fmt(x.score):'—'}</td>`):'';
+    return `<tr class="${cls}" data-n="${x.name}"><td class="name">${x.name}</td><td class="l">${chips(x.r)}</td><td>${fmt(x.fit)}</td>${h}<td>${stt}</td></tr>`;
+  }).join('');
+  return `<div class="tbl-wrap"><table class="t"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+  <p class="note quiet">Quần thể 12 cá thể. Bảng chỉ liệt kê 4 cá thể vừa xét${p>=1?`; tuyến tốt nhất của thế hệ là <b class="mono" style="color:var(--cobalt)">${st.best.r.join(' › ')}</b>`:''}.</p>`;
+}
+function nnHTML(st,p){
+  const d=st.d,mx=Math.max(...d.cands.map(c=>c[1]));
+  const rows=d.cands.map(([c,v])=>`<div class="nnrow ${p>=1&&c===d.pick?'win':''}" data-c="${c}">${chip(c)}<span class="bar"><i style="width:${(v/mx*100).toFixed(1)}%"></i></span><span class="val">${fmt(v)}</span></div>`).join('');
+  const mids=st.before,after=p>=1?st.after:st.before;
+  const cells=[0,1,2].map(i=>{
+    const has=after[i]!=null,isNew=p>=1&&i===st.before.length;
+    return `<div class="cell ${has?(isNew?'hi':''):'empty'}" data-g="${i}">${has?chip(after[i]):''}</div>`;
+  }).join('');
+  return `<div class="nn-cur"><span class="l">Node hiện tại</span>${chip(d.cur,'hi')}</div>
+    <div class="nn-cand">${rows}</div>
+    <div class="nn-chain"><h3>Tuyến đang hình thành</h3>
+      <div class="xgrid" style="grid-template-columns:repeat(5,minmax(0,1fr))"><div class="gh">Đầu</div><div class="gh">Node 1</div><div class="gh">Node 2</div><div class="gh">Node 3</div><div class="gh">Cuối</div>
+      <div class="cell fixed">${chip(START)}</div>${cells}<div class="cell fixed">${chip(END)}</div></div></div>
+    ${p>=1?`<p class="note">Tính Haversine từ ${d.cur} đến ${d.n} ứng viên hợp lệ. Chọn ${d.pick} vì có khoảng cách nhỏ nhất là ${fmt(d.cands.find(c=>c[0]===d.pick)[1])}.</p>`:`<p class="note quiet">Hiển thị 5 ứng viên gần nhất trong ${d.n} ứng viên hợp lệ.</p>`}`;
+}
+function nnEndHTML(st,p){
+  const m=st.mids;
+  return `<div class="nn-chain" style="margin-top:0"><h3>Tuyến đang hình thành</h3>
+    <div class="xgrid" style="grid-template-columns:repeat(5,minmax(0,1fr))"><div class="gh">Đầu</div><div class="gh">Node 1</div><div class="gh">Node 2</div><div class="gh">Node 3</div><div class="gh">Cuối</div>
+    <div class="cell fixed">${chip(START)}</div>${m.map((c,i)=>`<div class="cell ${i===2?'src':''}">${chip(c)}</div>`).join('')}
+    <div class="cell ${p>=1?'hi':'empty'}" data-end="1">${p>=1?chip(END):''}</div></div></div>
+    <p class="note ${p>=1?'':'quiet'}">${p>=1?`Đã nối ${m[2]} về ${END}. Tuyến NN hoàn tất.`:`Còn thiếu đoạn cuối: ${m[2]} → ${END}.`}</p>`;
+}
+const BASE_ROUTE=[START,...BASE_MIDS,END];
+/* các chỉ số phụ thuộc λ được tính lại từ tuyến cuối của từng thuật toán */
+function compareRows(){
+  const routes=[BASE_MIDS,FINAL.NN,FINAL.GA,FINAL.HGS],ratio=[1.70836,1.73643,1.742995,1.742995];
+  const hs=routes.map(r=>stats(r)[0]),cs=routes.map(r=>stats(r)[1]),ts=routes.map(r=>stats(r)[2]);
+  const fits=routes.map(fit),os=hs.map((h,i)=>h*ratio[i]);
+  const redH=hs.map(h=>(1-h/hs[0])*100),redO=os.map(o=>(1-o/os[0])*100);
+  const row=(l,a)=>[l,...a];
+  return [
+    row('Haversine (đv. quy ước)',hs.map(h=>fmt(h))),
+    row('Quãng đường OSRM (km)',os.map(o=>fmt(o))),
+    COMPARE[2],COMPARE[3],
+    row('Phạt sức chứa',cs.map(c=>fmt(c))),
+    row('Phạt thời gian',ts.map(t=>fmt(t))),
+    row(`Fitness chung (${LAMBDA.C},${LAMBDA.T})`,fits.map(f=>fmt(f))),
+    row('Giảm theo Haversine (%)',redH.map(x=>fmt(x))),
+    row('Giảm theo OSRM (%)',redO.map(x=>fmt(x))),
+    row('OSRM / Haversine (km/đv. quy ước)',ratio.map(x=>fmt(x))),
+    row('Chênh lệch mức giảm (điểm %)',redH.map((x,i)=>fmt(Math.abs(x-redO[i])))),
+    COMPARE[11]];
+}
+function resultHTML(st){
+  const rows=[['Ban đầu',BASE_MIDS,''],['NN',FINAL.NN,'NN'],['GA',FINAL.GA,'GA'],['HGS',FINAL.HGS,'HGS']];
+  const cm=rows.map(([k,m,a])=>`<div class="k ${a===st.alg?'cur':''}">${k}</div><ol class="chain">${[START,...m,END].map((c,i)=>{const end=i===0||i===4,chg=!end&&BASE_MIDS[i-1]!==c;return `<li>${chip(c,end?'mute':chg?'hi':'')}</li>`+(i<4?'<li class="sep">›</li>':'');}).join('')}</ol>`).join('');
+  const cols=['NN','GA','HGS'];
+  const t=`<div class="tbl-wrap"><table class="t"><thead><tr><th>Chỉ số</th><th>Ban đầu</th>${cols.map(c=>`<th class="${c===st.alg?'cur':''}">${c}</th>`).join('')}</tr></thead><tbody>${compareRows().map(r=>`<tr><td class="l name">${r[0]}</td><td>${r[1]}</td>${cols.map((c,i)=>`<td class="${c===st.alg?'cur':''}">${r[i+2]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="cmp">${cm}</div>${t}
+    <p class="note quiet">Mức giảm tính so với tuyến ban đầu; chênh lệch OSRM − Haversine cho biết proxy Haversine lệch bao nhiêu so với quãng đường OSRM. Hai đầu tuyến cố định. λC = ${LAMBDA.C}, λT = ${LAMBDA.T} cho GA và HGS; fitness hiển thị chấm chung ở (${LAMBDA.C},${LAMBDA.T}). Thời gian chạy là thời gian xử lý của thuật toán trong demo.</p>`;
+}
+function stageHTML(st,p){
+  switch(st.type){case 'nn':return nnHTML(st,p);case 'nnend':return nnEndHTML(st,p);case 'select':return selHTML(st,p);case 'cross':return crossHTML(st,p);
+    case 'mut':case 'rep':return mutHTML(st,p);case 'survive':return survHTML(st,p);case 'result':return resultHTML(st);}
+}
+
+/* ---------- hiệu ứng ---------- */
+const body=()=>$('#stageBody');
+function ensureFx(){let f=$('.fx',body());if(!f){f=document.createElement('div');f.className='fx';f.innerHTML='<svg></svg>';body().appendChild(f);}return f;}
+function rel(el){const b=body().getBoundingClientRect(),r=el.getBoundingClientRect();return {l:r.left-b.left,t:r.top-b.top,w:r.width,h:r.height};}
+function connD(srcCell,dstCell,gutter){
+  const s=rel($('.chip',srcCell)),d=rel($('.chip',dstCell)),sx=s.l+s.w/2,sy=s.t+s.h,dx=d.l+d.w/2,dy=d.t;
+  if(!gutter)return `M${sx} ${sy}L${dx} ${dy}`;
+  const c=rel(srcCell),gx=c.l+4;
+  return `M${sx} ${sy}L${sx} ${sy+6}L${gx} ${sy+6}L${gx} ${dy-6}L${dx} ${dy-6}L${dx} ${dy}`;
+}
+function addConn(d,animate,delay=0){
+  const svg=$('svg',ensureFx()),p=document.createElementNS(NS,'path');p.setAttribute('d',d);svg.appendChild(p);
+  if(animate&&!RM.matches){const L=p.getTotalLength();p.style.strokeDasharray=L;p.animate([{strokeDashoffset:L},{strokeDashoffset:0}],{duration:320,delay,easing:'ease-out',fill:'backwards'}).onfinish=()=>{p.style.strokeDasharray='';};}
+}
+function drawStaticConns(st,p){
+  if(st.type!=='cross'||p<1)return;
+  const k=p===2?2:1,rows={p1:$('[data-row=p1]',body()),p2:$('[data-row=p2]',body())};
+  const cellsOf=row=>{let n=row,out=[];while(n&&out.length<5){n=n.nextElementSibling;out.push(n);}return out;};
+  const P1=cellsOf(rows.p1).slice(1,4),P2=cellsOf(rows.p2).slice(1,4),K=cellsOf($('[data-row=kid]',body())).slice(1,4);
+  [0,1,2].forEach(i=>{
+    const first=st.u[i]<.5,fromP1=k===1?first:!first;
+    addConn(connD(fromP1?P1[i]:P2[i],K[i],fromP1),false);
+  });
+}
+function fly(src,dst,delay=0,dur=400){
+  return new Promise(res=>{
+    const s=rel(src),d=rel(dst),c=document.createElement('span');
+    c.className='chip fly';c.textContent=src.textContent;
+    c.style.cssText=`left:${s.l}px;top:${s.t}px;width:${s.w}px;height:${s.h}px;text-align:center`;
+    ensureFx().appendChild(c);
+    const a=c.animate([{transform:'translate(0,0)'},{transform:`translate(${d.l-s.l}px,${d.t-s.t}px)`}],{duration:dur,delay,easing:'cubic-bezier(.2,.7,.2,1)',fill:'both'});
+    a.onfinish=()=>{c.remove();res();};a.oncancel=()=>{c.remove();res();};
+  });
+}
+function enter(els,delay=0,stagger=90){
+  els.forEach((e,i)=>e.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:260,delay:delay+i*stagger,easing:'ease-out',fill:'backwards'}));
+  return sleep(260+delay+els.length*stagger);
+}
+async function runAnim(st,p,ctx){
+  const b=body();
+  if(st.type==='nn'){
+    if(p===0){await enter($$('.nnrow',b),0,70);$$('.nnrow .bar i',b).forEach((i,k)=>i.animate([{transform:'scaleX(0)'},{transform:'none'}],{duration:420,delay:k*40,easing:'ease-out',fill:'backwards'}));await sleep(300);}
+    else{
+      const row=$('.nnrow.win',b),cell=$$('.xgrid [data-g]',b)[st.before.length],cc=$('.chip',cell);
+      row.classList.remove('win');cell.classList.add('pending');cell.classList.remove('hi');
+      await sleep(180);row.classList.add('win');await sleep(260);
+      const f=fly($('.chip',row),cc,0,420);ctx.reveal();await f;
+      cell.classList.remove('pending');cell.classList.add('hi','glow');setTimeout(()=>cell.classList.remove('glow'),700);
+    }
+  }else if(st.type==='nnend'){
+    if(p===1){const cell=$('[data-end]',b),src=$$('.chip',b)[3],dst=$('.chip',cell);cell.classList.add('pending');cell.classList.remove('empty');
+      const f=fly(src,dst,0,420);ctx.reveal();await f;cell.classList.remove('pending');cell.classList.add('glow');setTimeout(()=>cell.classList.remove('glow'),700);}
+  }else if(st.type==='select'){
+    const k=p<2?0:1;
+    if(p===0||p===2){await enter($$(`.cand[data-r="${k}"]`,b),0,90);if(p===2)await sleep(0);}
+    else{
+      const R=st.rounds[k],row=$(`.cand[data-r="${k}"][data-i="${R.win}"]`,b),slot=$(`.slot[data-slot="${k}"]`,b);
+      row.classList.remove('win');slot.classList.add('empty');
+      await sleep(160);row.classList.add('win');await sleep(280);
+      const src=$$('.chip',row),dst=$$('.chip',slot);
+      slot.classList.remove('empty');dst.forEach(c=>c.style.visibility='hidden');
+      const fl=src.map((c,i)=>fly(c,dst[i],i*70,420));ctx.reveal();await Promise.all(fl);
+      dst.forEach(c=>c.style.visibility='');
+      slot.animate([{boxShadow:'0 0 0 0 rgba(36,88,199,.3)'},{boxShadow:'0 0 0 6px rgba(36,88,199,0)'}],{duration:600});
+    }
+  }else if(st.type==='cross'){
+    if(p===0)return;
+    const rows={p1:$('[data-row=p1]',b),p2:$('[data-row=p2]',b),kid:$('[data-row=kid]',b)};
+    const cellsOf=row=>{let n=row,out=[];for(let i=0;i<5;i++){n=n.nextElementSibling;out.push(n);}return out;};
+    const P1=cellsOf(rows.p1).slice(1,4),P2=cellsOf(rows.p2).slice(1,4),K=cellsOf(rows.kid).slice(1,4),k=p;
+    K.forEach(c=>c.classList.add('pending'));
+    ctx.live(0);await sleep(120);
+    const jobs=[0,1,2].map(async i=>{
+      const first=st.u[i]<.5,fromP1=k===1?first:!first,src=fromP1?P1[i]:P2[i];
+      await sleep(i*180);
+      addConn(connD(src,K[i],fromP1),true);
+      await fly($('.chip',src),$('.chip',K[i]),0,420);
+      K[i].classList.remove('pending');K[i].classList.add('glow');setTimeout(()=>K[i].classList.remove('glow'),700);
+      ctx.live(i+1);
+    });
+    await Promise.all(jobs);
+  }else if(st.type==='mut'||st.type==='rep'){
+    if(p===1){
+      const after=$('[data-row=after]',b),cells=[];let n=after;for(let i=0;i<5;i++){n=n.nextElementSibling;cells.push(n);}
+      const mid=cells.slice(1,4);mid.forEach(c=>c.classList.add('pending'));
+      await sleep(120);
+      mid.forEach((c,i)=>{c.classList.remove('pending');c.animate([{opacity:0},{opacity:1}],{duration:260,delay:i*100,fill:'backwards'});if(c.classList.contains('hi'))setTimeout(()=>c.classList.add('glow'),i*100+200);});
+      ctx.reveal();await sleep(700);mid.forEach(c=>c.classList.remove('glow'));
+      $$('.delta',b).forEach(d=>d.animate([{opacity:0},{opacity:1}],{duration:300,fill:'backwards'}));
+      const nt=$('.note',b);if(nt)nt.animate([{opacity:0},{opacity:1}],{duration:300});
+    }
+  }else if(st.type==='survive'){
+    if(p===0)await enter($$('tbody tr',b),0,70);
+    else{ctx.reveal();await enter($$('tbody tr .status',b),0,60);}
+  }
+}
+
+/* ---------- điều hướng ---------- */
+function prevOf(si,p){
+  if(p>0)return {si,p:p-1};
+  if(si>0){const ps=STEPS[S.alg][si-1];return {si:si-1,p:PHASES[ps.type]-1};}
+  return null;
+}
+function renderStage(){
+  const st=cur();
+  $('#eyebrow').textContent=st.type==='result'?`${st.alg} · ${st.title}`:`${st.alg} · ${st.gen?`Thế hệ ${st.gen} · `:''}Bước ${st.idx}/${st.total}`;
+  $('#stageTitle').textContent=st.title;
+  $('#stageDesc').textContent=st.desc;
+  const PR={
+    NN:[['Cách xây tuyến','<b>Một tuyến duy nhất</b>, thêm từng node'],['Quy tắc chọn','Node <b>gần nhất</b> theo Haversine'],['Tiến hóa','Không có thế hệ, không có quần thể']],
+    GA:[['Quần thể','<b>12 cá thể</b>, tiến hóa theo thế hệ'],['Chọn cha mẹ','Giao đấu <b>3 cá thể</b>, lấy điểm fitness thấp nhất'],['Tiêu chí','Chỉ <b>fitness</b> (Haversine + λC×PC + λT×PT)']],
+    HGS:[['Quần thể','<b>12 cá thể</b>, tiến hóa theo thế hệ'],['Chọn cha mẹ','Xếp hạng <b>3 cá thể</b>, lấy tổng điểm hạng thấp nhất'],['Tiêu chí','Hạng fitness <b>+ 0,30 × hạng đa dạng</b>']]}[S.alg];
+  $('#profile').innerHTML=PR.map(([t,d])=>`<div><dt>${t}</dt><dd>${d}</dd></div>`).join('');
+  $('#stageBody').innerHTML=stageHTML(st,S.phase);
+  $('#stageFoot').innerHTML=(S.alg!=='NN'&&st.type!=='result')?`λC = <b class="mono">${LAMBDA.C}</b> · λT = <b class="mono">${LAMBDA.T}</b> · Fitness = Haversine + λC × PC + λT × PT`:'';
+}
+function renderTransport(){
+  const st=cur(),steps=STEPS[S.alg],n=PHASES[st.type];
+  $$('#tl .tl-step').forEach((b,i)=>{
+    b.classList.toggle('on',i===S.step);
+    const p=i<S.step?100:i>S.step?0:((S.phase+1)/n*100);
+    b.style.setProperty('--p',p+'%');b.setAttribute('aria-current',i===S.step?'step':'false');
+  });
+  const act=$('#tl .tl-step.on');if(act&&act.scrollIntoView)act.scrollIntoView({block:'nearest',inline:'center',behavior:RM.matches?'auto':'smooth'});
+  $('#tlMeta').innerHTML=`<span>Bước <b>${S.step+1}/${steps.length}</b> · ${st.title}</span><span>${PHASE_NAMES[st.type][S.phase]} · ${S.phase+1}/${n}</span>`;
+  const last=S.step===steps.length-1&&S.phase===n-1;
+  $('#btnBack').disabled=S.step===0&&S.phase===0;
+  $('#btnNext').disabled=last;
+  $('#btnPlay').innerHTML=S.playing?'<svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>Tạm dừng':'<svg viewBox="0 0 12 12"><path d="M2.5 1v10l8.5-5z"/></svg>Phát';
+}
+function buildTimeline(){
+  const steps=STEPS[S.alg],groups=[];
+  steps.forEach((st,i)=>{const g=st.type==='result'?'Kết quả':st.gen?`Thế hệ ${st.gen}`:'Các bước';let G=groups[groups.length-1];if(!G||G.g!==g){G={g,items:[]};groups.push(G);}G.items.push([i,st.label]);});
+  $('#tl').innerHTML=groups.map(G=>`<div class="tl-group"><span class="tl-gen">${G.g}</span><div class="tl-steps">${G.items.map(([i,l])=>`<button class="tl-step" data-i="${i}">${l}</button>`).join('')}</div></div>`).join('');
+}
+function go(si,p,animate){
+  const t=++S.token;S.step=si;S.phase=p;S.live=null;S.ov=null;
+  const st=cur();
+  renderStage();
+  const doAnim=animate&&!RM.matches;
+  if(doAnim){const pv=prevOf(si,p);S.ov=pv&&p>=0?pv:null;if(si!==(pv?pv.si:si)&&false){}}
+  renderSide(false);renderTransport();
+  if(!doAnim){S.ov=null;renderSide(false);drawStaticConns(st,p);S.busy=false;return afterAnim(t);}
+  S.busy=true;
+  let revealed=false;
+  const ctx={
+    reveal(){if(t!==S.token||revealed)return;revealed=true;S.ov=null;renderSide(true);},
+    live(n){if(t!==S.token)return;revealed=true;S.ov=null;S.live=n;renderSide(true);}
+  };
+  const needsPrev=(st.type==='select'||st.type==='nn'||st.type==='nnend'||st.type==='survive'||st.type==='mut'||st.type==='rep'||st.type==='cross');
+  if(!needsPrev){S.ov=null;renderSide(true);}
+  return runAnim(st,p,ctx).catch(()=>{}).then(()=>{
+    if(t!==S.token)return;
+    ctx.reveal();S.live=null;S.busy=false;renderSide(false);
+    if(st.type==='cross'&&p>=1){$$('.fx path',body()).length||drawStaticConns(st,p);}
+    return afterAnim(t);
+  });
+}
+async function afterAnim(t){
+  if(t!==S.token||!S.playing)return;
+  await sleep(RM.matches?700:950);
+  if(t!==S.token||!S.playing)return;
+  advance(true);
+}
+function advance(animate=true){
+  const steps=STEPS[S.alg],st=cur(),n=PHASES[st.type];
+  if(S.phase<n-1)return go(S.step,S.phase+1,animate);
+  if(S.step<steps.length-1)return go(S.step+1,0,animate);
+  S.playing=false;renderTransport();
+}
+function back(){
+  const pv=prevOf(S.step,S.phase);if(!pv)return;
+  S.playing=false;go(pv.si,pv.p,false);
+}
+function setAlg(a,quiet){
+  S.alg=a;S.playing=false;
+  $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.alg===a));
+  buildTimeline();
+  const start=a==='GA'?1:a==='HGS'?1:0;
+  go(start,0,false);
+}
+function run(){S.playing=true;buildTimeline();go(0,0,true);}
+
+/* ---------- sự kiện ---------- */
+$$('.tab').forEach(t=>t.addEventListener('click',()=>setAlg(t.dataset.alg)));
+$('#btnRun').addEventListener('click',run);
+$('#btnNext').addEventListener('click',()=>{S.playing=false;advance(true);});
+$('#btnBack').addEventListener('click',back);
+$('#btnPlay').addEventListener('click',()=>{
+  if(S.playing){S.playing=false;renderTransport();return;}
+  const steps=STEPS[S.alg],st=cur(),atEnd=S.step===steps.length-1&&S.phase===PHASES[st.type]-1;
+  S.playing=true;
+  if(atEnd){go(0,0,true);return;}
+  renderTransport();
+  if(!S.busy)advance(true);
+});
+$('#tl').addEventListener('click',e=>{
+  const b=e.target.closest('.tl-step');if(!b)return;
+  go(+b.dataset.i,0,false);
+  if(S.playing)afterAnim(S.token);
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,select,textarea'))return;
+  if(e.key==='ArrowRight'){S.playing=false;advance(true);}
+  else if(e.key==='ArrowLeft')back();
+  else if(e.key==='Escape')closeSetup();
+});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(S.busy)return;renderStage();drawStaticConns(cur(),S.phase);},120);});
+
+/* ---------- panel thiết lập ---------- */
+const NODE_OPTS=Object.keys(POS).sort().map(c=>{const t=c[0]==='S'?'SOC':'Hub',y=POS[c][1],r=y<150?'Bắc':y<280?'Trung':'Nam';return {c,label:`${c} · ${t} · ${r}`};});
+const SEL={start:START,mids:[...BASE_MIDS],end:END,n:5};
+function nodeSel(id,lab,val){return `<div class="field"><label for="${id}">${lab}</label><select id="${id}" data-k="${id}">${NODE_OPTS.map(o=>`<option value="${o.c}" ${o.c===val?'selected':''}>${o.label}</option>`).join('')}</select></div>`;}
+function renderNodeFields(){
+  const m=SEL.n-2;
+  $('#fNodes').innerHTML=nodeSel('nStart','Điểm đầu',SEL.start)+Array.from({length:m},(_,i)=>nodeSel('nMid'+i,`Node giữa ${i+1}`,SEL.mids[i]||BASE_MIDS[i%3])).join('')+nodeSel('nEnd','Điểm cuối',SEL.end);
+  $$('#fNodes select').forEach(s=>s.addEventListener('change',dirty));
+}
+function dirty(){}
+function applyLambda(){
+  STEPS.GA=buildEvo('GA');STEPS.HGS=buildEvo('HGS');
+  buildTimeline();go(S.step,S.phase,false);
+}
+[['inC','C'],['inT','T']].forEach(([id,k])=>{
+  const el=$('#'+id);el.value=LAMBDA[k];
+  el.addEventListener('input',()=>{
+    const v=parseFloat(el.value);
+    if(!isFinite(v)||v<0||v>1000||v===LAMBDA[k])return;
+    LAMBDA[k]=v;applyLambda();
+  });
+  el.addEventListener('blur',()=>{el.value=LAMBDA[k];});
+});
+renderNodeFields();
+$('#fCount').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SEL.n=+b.dataset.n;$$('#fCount button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderNodeFields();dirty();});
+$('#fScope').addEventListener('change',dirty);
+function openSetup(){$('#setup').hidden=false;$('#btnSetup').setAttribute('aria-expanded','true');}
+function closeSetup(){$('#setup').hidden=true;$('#btnSetup').setAttribute('aria-expanded','false');}
+$('#btnSetup').addEventListener('click',e=>{e.stopPropagation();$('#setup').hidden?openSetup():closeSetup();});
+$('#setupClose').addEventListener('click',closeSetup);$('#setupDone').addEventListener('click',closeSetup);
+$('#setupRun').addEventListener('click',()=>{closeSetup();run();});
+document.addEventListener('click',e=>{if(!$('#setup').hidden&&!e.target.closest('#setup'))closeSetup();});
+
+/* ---------- khởi động: GA, bước Lai ghép ---------- */
+$$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.alg===S.alg));
+buildTimeline();
+go(1,0,false);
+window.__demo={S,STEPS,go,advance,back,setAlg,run};
+})();
+</script>
+</body>
+</html>

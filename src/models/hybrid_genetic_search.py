@@ -353,8 +353,10 @@ class HybridGeneticSearch(GeneticAlgorithm):
         for index, entry in enumerate(scored):
             enriched = dict(entry)
             enriched["diversity"] = diversity[index]
+            enriched["fitness_rank_normalized"] = fitness_rank[index] / denominator
+            enriched["diversity_rank_normalized"] = diversity_rank[index] / denominator
             enriched["biased_fitness"] = (
-                fitness_rank[index] / denominator
+                enriched["fitness_rank_normalized"]
                 + self.diversity_weight * diversity_rank[index] / denominator
             )
             ranked.append(enriched)
